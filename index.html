@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="PDF-Suche">
+<meta name="theme-color" content="#2f5bea">
+<title>PDF-Suche · OneDrive</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RZGGbCX5MXMDBTwuH8A6f3THwUnE5TCtqYAvaCoeQIE='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script src="pdf.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6eb;
+    --accent:#2f5bea; --accent-soft:#e8eefe; --hit:#fff1a8; --ok:#1f9d55; --warn:#c77700; --err:#d03b3b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+  .wrap{max-width:1000px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  h1{font-size:22px;margin:0;flex:1}
+  .acct{font-size:13px;color:var(--muted);text-align:right}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
+  .hidden{display:none!important}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:#c5cad3}
+  button:disabled{opacity:.5;cursor:default}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.small{padding:4px 10px;font-size:13px}
+  button.link,a.link{border:none;background:none;color:var(--accent);padding:0;cursor:pointer;text-decoration:none;font-size:inherit}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=search]{font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;outline:none;width:100%}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  code{background:#f0f2f5;border-radius:4px;padding:1px 5px;font-size:12.5px;word-break:break-all}
+  .muted{color:var(--muted);font-size:13px}
+  .progress{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+  .progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+  .status{color:var(--muted);font-size:13px;margin-top:8px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+  .stats b{color:var(--ink)}
+  details.issues{margin-top:6px;font-size:13px}
+  details.issues li{color:var(--muted);word-break:break-all}
+  .search{display:flex;gap:8px}
+  .search input{font-size:17px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;margin-top:12px}
+  .opts label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+  .opts select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+  .opts .check{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+  .fuzzlbl{color:var(--ink);font-weight:600}
+  details.more summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:10px}
+  .help{font-size:13px;color:var(--muted);margin-top:10px}
+  .variants{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .chip{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12.5px}
+  .chip.none{background:#fde8e8;color:var(--err)}
+  .summary{font-size:14px;color:var(--muted);margin-bottom:10px}
+  .res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px}
+  .res-head{display:flex;gap:12px;align-items:flex-start}
+  .res-head .grow{flex:1;min-width:0}
+  .res-title{font-weight:600;font-size:16px;word-break:break-word}
+  .res-path{color:var(--muted);font-size:12.5px;word-break:break-all}
+  .score{min-width:70px;text-align:right;font-size:12px;color:var(--muted)}
+  .bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
+  .bar>div{height:100%;background:var(--ok)}
+  .badges{margin-top:5px;font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .actions{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+  .snip{margin-top:9px;padding:8px 11px;background:#fafbfc;border-left:3px solid var(--accent-soft);border-radius:4px;font-size:14px;word-break:break-word}
+  .snip .pg{font-size:12px;margin-bottom:2px}
+  mark{background:var(--hit);padding:0 1px;border-radius:2px}
+  .more-pages{font-size:13px;color:var(--muted);margin-top:6px}
+  .more-pages button{margin-right:8px;font-size:13px}
+  .empty{color:var(--muted);text-align:center;padding:28px 0}
+  .banner{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+  .banner.warn{background:#fff4e5;border:1px solid #f5d29a;color:#7a4a00}
+  .banner.err{background:#fde8e8;border:1px solid #f3b4b4;color:#8a1f1f}
+  .tag{font-size:11px;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;font-weight:500}
+  .tag.empty{background:#fff4e5;color:var(--warn)}
+  .tag.err{background:#fde8e8;color:var(--err)}
+  .tag.name{background:#e7f6ee;color:var(--ok)}
+  .tag.pend{background:#eef0f3;color:var(--muted)}
+  ol.steps{padding-left:20px;margin:6px 0 12px}
+  ol.steps li{margin-bottom:4px}
+  /* Ordnerauswahl */
+  .modal{position:fixed;inset:0;background:rgba(20,25,35,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet{background:#fff;width:100%;max-width:560px;max-height:85vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:14px}}
+  .sheet-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .crumbs{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
+  .crumbs button{font-size:13px}
+  .flist{overflow:auto;flex:1;padding:4px 0}
+  .flist button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #f0f2f5;border-radius:0;padding:12px 16px}
+  .flist button:hover{background:#f6f8fb}
+  .sheet-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📄 PDF-Suche</h1>
+    <div class="acct" id="acct"></div>
+  </header>
+
+  <div id="banner"></div>
+
+  <!-- Einrichtung -->
+  <div class="card hidden" id="setupCard">
+    <h2>Einrichtung</h2>
+    <p>Diese Seite braucht einmalig die <b>Anwendungs-ID (Client-ID)</b> deiner App-Registrierung bei Microsoft.</p>
+    <p class="muted">Bei der Registrierung als Plattform <b>„Single-Page-Anwendung (SPA)“</b> wählen und genau diese Umleitungs-URI eintragen:</p>
+    <p><code id="redirShow"></code></p>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="clientIdInput" placeholder="z. B. 1a2b3c4d-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary" id="saveClientId">Speichern</button>
+    </div>
+  </div>
+
+  <!-- Anmeldung -->
+  <div class="card hidden" id="loginCard">
+    <h2>Anmelden</h2>
+    <p>Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die PDFs liegen. Die App kann deine Dateien nur <b>lesen</b> und schreibt ausschließlich ihren Suchindex in einen eigenen App-Ordner.</p>
+    <button class="primary" id="loginBtn">Mit Microsoft anmelden</button>
+  </div>
+
+  <!-- Index -->
+  <div class="card hidden" id="indexCard">
+    <h2>Suchindex</h2>
+    <div id="folderLine" class="muted"></div>
+    <div class="stats" id="stats"></div>
+    <div class="progress hidden" id="progress"><div></div></div>
+    <div class="status" id="status"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="updateBtn">Index aktualisieren</button>
+      <button id="folderBtn">Ordner wählen</button>
+      <button id="cancelBtn" class="hidden">Abbrechen</button>
+    </div>
+    <div id="issues"></div>
+  </div>
+
+  <!-- Suche -->
+  <div class="card hidden" id="searchCard">
+    <form class="search" id="form" autocomplete="off">
+      <input id="q" type="search" placeholder="Suchbegriffe, z. B. Mietvertrag Kündigung" enterkeyhint="search">
+      <button class="primary" type="submit">Suchen</button>
+    </form>
+    <details class="more" id="optsBox">
+      <summary>Suchoptionen</summary>
+      <div class="opts">
+        <label>Unschärfe: <span class="fuzzlbl" id="fuzzLbl">Mittel</span>
+          <input type="range" id="fuzz" min="0" max="3" step="1" value="2">
+        </label>
+        <label>Verknüpfung
+          <select id="mode"><option value="and">Alle Begriffe (UND)</option><option value="or">Mindestens ein Begriff (ODER)</option></select>
+        </label>
+        <label>Suchen in
+          <select id="scope"><option value="all">Inhalt und Dateiname</option><option value="content">Nur Inhalt</option><option value="name">Nur Dateiname</option></select>
+        </label>
+        <label>Ordner
+          <select id="dir"><option value="">Alle Ordner</option></select>
+        </label>
+        <label>Sortierung
+          <select id="sort"><option value="score">Relevanz</option><option value="name">Dateiname</option><option value="date">Änderungsdatum (neueste)</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="partial" checked> Wortteile finden („vertrag“ in „Mietvertrag“)</label>
+        <label class="check"><input type="checkbox" id="phon"> Klangähnlich (Meier ≈ Mayer)</label>
+      </div>
+      <div class="help">
+        <code>"genaue Phrase"</code> muss wörtlich vorkommen · <code>-wort</code> schließt aus · Groß-/Kleinschreibung und Umlaute (ä/ae, ß/ss) sind egal.
+      </div>
+    </details>
+  </div>
+
+  <div id="results"></div>
+
+  <p class="muted" style="margin-top:30px;text-align:center"><button class="link" id="resetBtn" style="font-size:12px;color:var(--muted)">Einstellungen zurücksetzen</button></p>
+</div>
+
+<!-- Ordnerauswahl -->
+<div class="modal hidden" id="modal">
+  <div class="sheet">
+    <div class="sheet-head"><b>Ordner wählen</b><div class="crumbs" id="crumbs"></div></div>
+    <div class="flist" id="flist"></div>
+    <div class="sheet-foot">
+      <button id="modalCancel">Abbrechen</button>
+      <button class="primary" id="modalChoose">Diesen Ordner durchsuchen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   Konfiguration
+   Die Client-ID bitte NICHT hier eintragen, sondern beim ersten Aufruf der
+   Seite eingeben (sie wird im Browser gespeichert). Jede Änderung an diesem
+   Skript verändert seine Prüfsumme; dann muss der 'sha256-…'-Wert in der
+   Content-Security-Policy oben angepasst werden, sonst blockiert der Browser
+   das Skript.
+   ========================================================================== */
+const CONFIG = {
+  clientId: '',
+  authority: 'https://login.microsoftonline.com/consumers/oauth2/v2.0',   // private Microsoft-Konten
+  scopes: 'Files.Read Files.ReadWrite.AppFolder offline_access',
+  indexFile: 'pdf-suche-index.json.gz'
+};
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const PDFJS_WORKER = 'pdf.worker.min.js';   // liegt im selben Repository wie diese Seite
+
+/* ---------- Hilfsfunktionen ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const show = (sel, on = true) => $(sel).classList.toggle('hidden', !on);
+const LS = {
+  get(k){ try { return localStorage.getItem('pdfsuche.' + k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem('pdfsuche.' + k, v); } catch {} },
+  del(k){ try { localStorage.removeItem('pdfsuche.' + k); } catch {} }
+};
+function banner(text, kind = 'warn'){
+  $('#banner').innerHTML = text ? `<div class="banner ${kind}">${text}</div>` : '';
+}
+function setStatus(t){ $('#status').textContent = t || ''; }
+const clientId = () => CONFIG.clientId || LS.get('clientId') || '';
+const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/i, '');
+
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+
+/* ---------- Lokaler Speicher (IndexedDB) für den Index ---------- */
+const Store = {
+  db: null,
+  open(){
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('pdfsuche-onedrive', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(this.db = r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async get(k){
+    try { const db = await this.open();
+      return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); });
+    } catch { return undefined; }
+  },
+  async put(k, v){
+    try { const db = await this.open();
+      await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; });
+    } catch {}
+  },
+  async del(k){
+    try { const db = await this.open();
+      await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = res; tx.onerror = res; });
+    } catch {}
+  }
+};
+
+/* ==========================================================================
+   Anmeldung: OAuth 2.0 Authorization Code Flow mit PKCE (ohne Bibliothek)
+   ========================================================================== */
+function b64url(bytes){ let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+const randStr = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+async function sha256(s){ return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+
+async function login(){
+  const verifier = randStr(48), state = randStr(16);
+  LS.set('pkce', JSON.stringify({ verifier, state }));
+  const p = new URLSearchParams({
+    client_id: clientId(), response_type: 'code', redirect_uri: redirectUri(), response_mode: 'query',
+    scope: CONFIG.scopes, state, code_challenge: b64url(await sha256(verifier)), code_challenge_method: 'S256'
+  });
+  location.href = CONFIG.authority + '/authorize?' + p;
+}
+async function tokenRequest(params){
+  const body = new URLSearchParams({ client_id: clientId(), scope: CONFIG.scopes, ...params });
+  const r = await fetch(CONFIG.authority + '/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.error || ('Anmeldung fehlgeschlagen (' + r.status + ')'));
+  const tok = { at: j.access_token, rt: j.refresh_token || (getTok() || {}).rt, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  LS.set('tok', JSON.stringify(tok));
+  return tok;
+}
+function getTok(){ try { return JSON.parse(LS.get('tok') || 'null'); } catch { return null; } }
+async function handleRedirect(){
+  const u = new URL(location.href);
+  const code = u.searchParams.get('code'), err = u.searchParams.get('error');
+  if (!code && !err) return;
+  history.replaceState(null, '', redirectUri());
+  if (err){ banner('Anmeldung abgebrochen: ' + esc(u.searchParams.get('error_description') || err), 'err'); return; }
+  const pk = JSON.parse(LS.get('pkce') || '{}');
+  LS.del('pkce');
+  if (!pk.verifier || u.searchParams.get('state') !== pk.state){ banner('Anmeldung konnte nicht abgeschlossen werden (Sitzung abgelaufen). Bitte erneut anmelden.', 'err'); return; }
+  await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: pk.verifier });
+}
+let refreshing = null;
+async function getToken(force = false){
+  const t = getTok();
+  if (!t) return null;
+  if (!force && t.at && t.exp - 90000 > Date.now()) return t.at;
+  if (!t.rt) return null;
+  if (!refreshing) refreshing = tokenRequest({ grant_type: 'refresh_token', refresh_token: t.rt })
+    .then(n => n.at).catch(() => { LS.del('tok'); return null; }).finally(() => { refreshing = null; });
+  return refreshing;
+}
+function logout(){
+  LS.del('tok');
+  location.href = CONFIG.authority + '/logout?post_logout_redirect_uri=' + encodeURIComponent(redirectUri());
+}
+
+/* ---------- Microsoft Graph ---------- */
+class NeedLogin extends Error {}
+async function graph(path, opts = {}){
+  const url = path.startsWith('http') ? path : GRAPH + path;
+  for (let attempt = 0; attempt < 5; attempt++){
+    const t = await getToken(attempt > 0 && opts._retry401);
+    if (!t){ showLoginNeeded(); throw new NeedLogin('Anmeldung erforderlich'); }
+    let r;
+    try { r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + t } }); }
+    catch (e){ if (attempt < 3){ await sleep(1500 * (attempt + 1)); continue; } throw new Error('Keine Verbindung zu OneDrive'); }
+    if (r.status === 401 && !opts._retry401){ opts = { ...opts, _retry401: true }; continue; }
+    if (r.status === 429 || r.status === 503 || r.status === 504){ await sleep((+r.headers.get('Retry-After') || 3) * 1000); continue; }
+    return r;
+  }
+  throw new Error('OneDrive antwortet nicht');
+}
+async function graphJson(path, opts){
+  const r = await graph(path, opts);
+  if (!r.ok){
+    const j = await r.json().catch(() => ({}));
+    const e = new Error((j.error && j.error.message) || ('Fehler ' + r.status)); e.status = r.status; throw e;
+  }
+  return r.json();
+}
+async function listChildren(id, select){
+  const out = [];
+  let url = `/me/drive/items/${encodeURIComponent(id)}/children?$top=200` + (select ? '&$select=' + select : '');
+  while (url){
+    const j = await graphJson(url);
+    out.push(...j.value);
+    url = j['@odata.nextLink'] || null;
+  }
+  return out;
+}
+async function listPdfs(folderId, basePath, out){
+  for (const it of await listChildren(folderId, 'id,name,folder,file,size,lastModifiedDateTime,cTag,webUrl')){
+    if (it.folder) await listPdfs(it.id, basePath + '/' + it.name, out);
+    else if (it.file && /\.pdf$/i.test(it.name)){
+      out.push({ id: it.id, name: it.name, path: basePath + '/' + it.name, size: it.size,
+                 mtime: Date.parse(it.lastModifiedDateTime) || 0, ctag: it.cTag || '', webUrl: it.webUrl });
+      if (out.length % 20 === 0) setStatus(`Lese Ordnerstruktur … ${out.length} PDFs gefunden`);
+    }
+  }
+}
+async function downloadItem(id){
+  const j = await graphJson(`/me/drive/items/${encodeURIComponent(id)}`);
+  const dl = j['@microsoft.graph.downloadUrl'];
+  if (dl){
+    const r = await fetch(dl);
+    if (r.ok) return r.arrayBuffer();
+  }
+  const r2 = await graph(`/me/drive/items/${encodeURIComponent(id)}/content`);
+  if (!r2.ok) throw new Error('Download fehlgeschlagen (' + r2.status + ')');
+  return r2.arrayBuffer();
+}
+
+/* ---------- Komprimierung ---------- */
+async function gzip(str){
+  if (!window.CompressionStream) return new TextEncoder().encode(str);
+  const s = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function maybeGunzip(buf){
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x1f && b[1] === 0x8b){
+    if (!window.DecompressionStream) throw new Error('Dieser Browser ist zu alt zum Entpacken des Index.');
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  return new TextDecoder().decode(b);
+}
+
+/* ==========================================================================
+   Index in OneDrive (App-Ordner) laden und speichern
+   ========================================================================== */
+let index = null;        // { version, folder:{id,name}, built, docs:[...] }
+const idxPath = () => `/me/drive/special/approot:/${encodeURIComponent(CONFIG.indexFile)}:`;
+
+async function syncFromCloud(){
+  setStatus('Prüfe Index in OneDrive …');
+  let meta = null;
+  try { meta = await graphJson(idxPath().replace(/:$/, '')); }
+  catch (e){ if (e.status !== 404) throw e; }
+  if (!meta){
+    if (!index){ setStatus('Noch kein Index vorhanden. Wähle den Ordner, der durchsucht werden soll.'); openFolderPicker(); }
+    else setStatus('');
+    return;
+  }
+  const cached = await Store.get('index');
+  if (cached && cached.etag === meta.eTag && index){ setStatus(''); return; }
+  setStatus('Lade Index aus OneDrive …');
+  let buf;
+  if (meta['@microsoft.graph.downloadUrl']) buf = await (await fetch(meta['@microsoft.graph.downloadUrl'])).arrayBuffer();
+  else buf = await (await graph(idxPath() + '/content')).arrayBuffer();
+  const idx = JSON.parse(await maybeGunzip(buf));
+  await Store.put('index', { etag: meta.eTag, idx });
+  setIndex(idx);
+  setStatus('');
+}
+
+let saveChain = Promise.resolve();
+function queueSave(){
+  saveChain = saveChain.then(saveIndex).catch(e => { if (!(e instanceof NeedLogin)) banner('Index konnte nicht in OneDrive gespeichert werden: ' + esc(e.message), 'err'); });
+  return saveChain;
+}
+async function saveIndex(){
+  if (!index) return;
+  const bytes = await gzip(JSON.stringify(index));
+  let item;
+  if (bytes.length < 4 * 1024 * 1024){
+    item = await graphJson(idxPath() + '/content', { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes });
+  } else {
+    const s = await graphJson(idxPath() + '/createUploadSession', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } })
+    });
+    const CH = 320 * 1024 * 16;   // 5 MiB, Vielfaches von 320 KiB
+    for (let o = 0; o < bytes.length; o += CH){
+      const part = bytes.subarray(o, Math.min(o + CH, bytes.length));
+      const r = await fetch(s.uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${bytes.length}` }, body: part });
+      if (!r.ok) throw new Error('Upload fehlgeschlagen (' + r.status + ')');
+      if (r.status === 200 || r.status === 201) item = await r.json();
+    }
+  }
+  await Store.put('index', { etag: item && item.eTag, idx: index });
+}
+
+/* ==========================================================================
+   Index aufbauen / aktualisieren
+   ========================================================================== */
+let building = false, cancelBuild = false, wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+function permanentError(e){ return e && /Password|InvalidPDF/i.test(e.name || ''); }
+
+async function buildIndex(folder, full){
+  if (building) return;
+  if (!window.pdfjsLib){ banner('Die PDF-Bibliothek fehlt (<code>pdf.min.js</code> / <code>pdf.worker.min.js</code> im Repository).', 'err'); return; }
+  building = true; cancelBuild = false;
+  show('#cancelBtn'); $('#updateBtn').disabled = $('#folderBtn').disabled = true;
+  keepAwake(true);
+  try {
+    setStatus('Lese Ordnerstruktur …');
+    const files = [];
+    await listPdfs(folder.id, folder.name, files);
+    const old = new Map(full ? [] : (index && index.folder && index.folder.id === folder.id ? index.docs : []).map(d => [d.id, d]));
+    const docsNew = [], todo = [];
+    for (const f of files){
+      const o = old.get(f.id);
+      if (o && o.ctag === f.ctag && (o.status === 'ok' || o.status === 'empty' || (o.status === 'error' && o.permanent))){
+        docsNew.push({ ...o, ...f });
+      } else {
+        const d = { ...f, pages: [], status: 'pending' };
+        docsNew.push(d); todo.push(d);
+      }
+    }
+    const removed = old.size ? [...old.keys()].filter(id => !files.some(f => f.id === id)).length : 0;
+    index = { version: 1, folder, built: Date.now(), docs: docsNew };
+    setIndex(index);
+    if (!todo.length){
+      setStatus(`Index ist aktuell. ${removed ? removed + ' gelöschte PDFs entfernt. ' : ''}Keine neuen oder geänderten PDFs.`);
+      await queueSave();
+      return;
+    }
+    const total = todo.length; let done = 0;
+    const prog = () => {
+      show('#progress');
+      $('#progress').firstElementChild.style.width = (100 * done / total).toFixed(1) + '%';
+      setStatus(`Lese PDFs ein … ${done} von ${total}` + (total > 30 ? ' – Bildschirm bitte nicht sperren.' : ''));
+    };
+    prog();
+    const worker = async () => {
+      while (todo.length && !cancelBuild){
+        const d = todo.shift();
+        try {
+          const buf = await downloadItem(d.id);
+          d.pages = await extractText(buf);
+          d.status = d.pages.join('').trim() ? 'ok' : 'empty';
+          delete d.error; delete d.permanent;
+        } catch (e){
+          if (e instanceof NeedLogin){ cancelBuild = true; break; }
+          d.pages = []; d.status = 'error';
+          d.error = e && e.name === 'PasswordException' ? 'passwortgeschützt' : (e && e.message) || String(e);
+          if (permanentError(e)) d.permanent = true;
+        }
+        addToVocab(d, 'content');
+        done++; prog();
+        if (done % 25 === 0){ queueSave(); liveRefresh(); updateStats(); }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    setStatus(cancelBuild ? 'Abgebrochen. Speichere bisherigen Stand …' : 'Speichere Index in OneDrive …');
+    await queueSave();
+    setStatus(cancelBuild ? `Abgebrochen nach ${done} von ${total} PDFs. „Index aktualisieren“ setzt später fort.` : `Fertig: ${done} PDF${done === 1 ? '' : 's'} neu eingelesen.`);
+  } catch (e){
+    if (!(e instanceof NeedLogin)) banner('Fehler beim Aufbau des Index: ' + esc(e.message), 'err');
+  } finally {
+    building = false;
+    show('#cancelBtn', false); show('#progress', false);
+    $('#updateBtn').disabled = $('#folderBtn').disabled = false;
+    keepAwake(false);
+    updateStats(); updateDirSelect(); liveRefresh(true);
+  }
+}
+
+/* ---------- PDF-Text extrahieren ---------- */
+async function extractText(buffer){
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+  const pages = [];
+  try {
+    for (let i = 1; i <= pdf.numPages; i++){
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const items = tc.items.filter(it => 'str' in it);
+      let s = '';
+      for (let k = 0; k < items.length; k++){
+        const it = items[k], nx = items[k + 1];
+        s += it.str;
+        if (it.hasEOL){ s += '\n'; continue; }
+        if (!nx || /\s$/.test(it.str) || /^\s/.test(nx.str)) continue;
+        const fs = Math.hypot(it.transform[0], it.transform[1]) || 10;
+        const gap = nx.transform[4] - (it.transform[4] + it.width);
+        const dy = Math.abs(nx.transform[5] - it.transform[5]);
+        if (dy > fs * 0.5) s += '\n';
+        else if (gap > fs * 0.15 || gap < -fs) s += ' ';
+      }
+      s = s.replace(/(\p{L})-[ \t]*\n[ \t]*(\p{Ll})/gu, '$1$2').replace(/[ \t]+/g, ' ');
+      pages.push(s);
+      page.cleanup();
+    }
+  } finally { pdf.destroy(); }
+  return pages;
+}
+
+/* ==========================================================================
+   Suchindex im Speicher
+   ========================================================================== */
+const WORD_RE = /[\p{L}\p{N}]+/gu;
+const FUZZ_LABELS = ['Exakt', 'Gering', 'Mittel', 'Hoch'];
+const docs = new Map();      // id -> Dokument
+const vocab = new Map();     // normWort -> Map(docId -> [Seiten]; -1 = Dateiname)
+const display = new Map();   // normWort -> Originalschreibweise
+const normCache = new WeakMap();
+let vocabKeys = [], phonIndex = null, vocabDirty = true;
+
+function norm(s){
+  return s.toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+function tokens(s){ return norm(s).match(WORD_RE) || []; }
+
+function addToVocab(doc, what){
+  const add = (orig, p) => {
+    const w = norm(orig);
+    if (w.length < 2 && !/\d/.test(w)) return;
+    let m = vocab.get(w);
+    if (!m){ m = new Map(); vocab.set(w, m); vocabDirty = true; display.set(w, orig.toLowerCase()); }
+    let arr = m.get(doc.id);
+    if (!arr){ arr = []; m.set(doc.id, arr); }
+    if (!arr.includes(p)) arr.push(p);
+  };
+  if (what !== 'content') for (const t of doc.name.replace(/\.pdf$/i, '').matchAll(WORD_RE)) add(t[0], -1);
+  if (what !== 'name') (doc.pages || []).forEach((txt, i) => { for (const t of txt.matchAll(WORD_RE)) add(t[0], i); });
+}
+function setIndex(idx){
+  index = idx;
+  docs.clear(); vocab.clear(); display.clear(); vocabDirty = true;
+  for (const d of idx.docs){ docs.set(d.id, d); addToVocab(d, 'all'); }
+  updateStats(); updateDirSelect(); liveRefresh(true);
+}
+function ensureKeys(){
+  if (!vocabDirty) return;
+  vocabKeys = [...vocab.keys()]; phonIndex = null; vocabDirty = false;
+}
+function normPages(d){
+  let c = normCache.get(d);
+  if (!c || c.pages !== d.pages){
+    c = { pages: d.pages, np: (d.pages || []).map(p => ' ' + tokens(p).join(' ') + ' '),
+          nn: ' ' + tokens(d.name.replace(/\.pdf$/i, '')).join(' ') + ' ' };
+    normCache.set(d, c);
+  }
+  return c;
+}
+
+/* ---------- Fuzzy-Logik ---------- */
+function osa(a, b, max){
+  const n = a.length, m = b.length;
+  if (Math.abs(n - m) > max) return max + 1;
+  let p2 = new Array(m + 1), p1 = new Array(m + 1), cur = new Array(m + 1);
+  for (let j = 0; j <= m; j++) p1[j] = j;
+  for (let i = 1; i <= n; i++){
+    cur[0] = i; let rowMin = i;
+    for (let j = 1; j <= m; j++){
+      const cost = a[i-1] === b[j-1] ? 0 : 1;
+      let v = Math.min(p1[j] + 1, cur[j-1] + 1, p1[j-1] + cost);
+      if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) v = Math.min(v, p2[j-2] + 1);
+      cur[j] = v; if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    [p2, p1, cur] = [p1, cur, p2];
+  }
+  return p1[m];
+}
+function maxDist(len, level){
+  if (level <= 0) return 0;
+  if (level === 1) return len < 5 ? 0 : len < 9 ? 1 : 2;
+  if (level === 2) return len < 4 ? 0 : len < 6 ? 1 : len < 10 ? 2 : 3;
+  return len < 3 ? 0 : len < 5 ? 1 : len < 8 ? 2 : 3;
+}
+function koelner(word){
+  const s = word.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/[^a-z]/g, '');
+  let out = '';
+  for (let i = 0; i < s.length; i++){
+    const c = s[i], prev = s[i-1] || '#', next = s[i+1] || '#';
+    let code = '';
+    if ('aeijouy'.includes(c)) code = '0';
+    else if (c === 'h') code = '';
+    else if (c === 'b') code = '1';
+    else if (c === 'p') code = next === 'h' ? '3' : '1';
+    else if (c === 'd' || c === 't') code = 'csz'.includes(next) ? '8' : '2';
+    else if ('fvw'.includes(c)) code = '3';
+    else if ('gkq'.includes(c)) code = '4';
+    else if (c === 'c'){
+      if (i === 0) code = 'ahkloqrux'.includes(next) ? '4' : '8';
+      else code = 'sz'.includes(prev) ? '8' : ('ahkoqux'.includes(next) ? '4' : '8');
+    }
+    else if (c === 'x') code = 'ckq'.includes(prev) ? '8' : '48';
+    else if (c === 'l') code = '5';
+    else if (c === 'm' || c === 'n') code = '6';
+    else if (c === 'r') code = '7';
+    else if (c === 's' || c === 'z') code = '8';
+    out += code;
+  }
+  let r = '';
+  for (let i = 0; i < out.length; i++) if (out[i] !== out[i-1]) r += out[i];
+  return r ? r[0] + r.slice(1).replace(/0/g, '') : '';
+}
+function getPhonIndex(){
+  if (phonIndex) return phonIndex;
+  phonIndex = new Map();
+  for (const w of vocabKeys){
+    if (w.length < 3 || /\d/.test(w)) continue;
+    const k = koelner(w); if (!k) continue;
+    if (!phonIndex.has(k)) phonIndex.set(k, []);
+    phonIndex.get(k).push(w);
+  }
+  return phonIndex;
+}
+function matchTerm(t, opt){
+  const res = new Map();
+  const set = (w, s) => { if ((res.get(w) || 0) < s) res.set(w, s); };
+  const md = maxDist(t.length, opt.level);
+  const isNum = /^\d+$/.test(t);
+  for (const w of vocabKeys){
+    if (w === t){ set(w, 1); continue; }
+    if (isNum){ if (opt.partial && t.length >= 3 && w.includes(t)) set(w, 0.85); continue; }
+    if (opt.partial && t.length >= 3 && w.length > t.length){
+      if (w.startsWith(t)){ set(w, 0.9); continue; }
+      if (t.length >= 4 && w.includes(t)){ set(w, 0.82); continue; }
+    }
+    if (md > 0){
+      if (Math.abs(w.length - t.length) <= md){
+        const d = osa(t, w, md);
+        if (d <= md){ set(w, Math.max(0.45, 0.92 - 0.14 * d)); continue; }
+      }
+      if (opt.partial && t.length >= 5 && w.length > t.length + 1){
+        const d = osa(t, w.slice(0, t.length), md);
+        if (d <= md) set(w, Math.max(0.4, 0.78 - 0.12 * d));
+      }
+    }
+  }
+  if (opt.phon && t.length >= 3 && !/\d/.test(t)){
+    const k = koelner(t);
+    for (const w of (k && getPhonIndex().get(k)) || []) set(w, 0.7);
+  }
+  if (res.size > 300) return new Map([...res].sort((a, b) => b[1] - a[1]).slice(0, 300));
+  return res;
+}
+function parseQuery(q){
+  const terms = [], phrases = [], excl = [];
+  for (const m of q.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g)){
+    if (m[2] !== undefined){
+      const toks = tokens(m[2]); if (!toks.length) continue;
+      (m[1] ? excl : phrases).push(toks);
+    } else {
+      const toks = tokens(m[4]);
+      if (m[3]) excl.push(toks); else terms.push(...toks);
+    }
+  }
+  return { terms: [...new Set(terms)], phrases, excl };
+}
+
+/* ---------- Suche ---------- */
+let lastResults = [], shown = 0;
+function getOpts(){
+  return { level: +$('#fuzz').value, mode: $('#mode').value, scope: $('#scope').value, dir: $('#dir').value,
+           partial: $('#partial').checked, phon: $('#phon').checked, sort: $('#sort').value };
+}
+function runSearch(){
+  const q = $('#q').value.trim();
+  const out = $('#results');
+  if (!q){ out.innerHTML = ''; return; }
+  if (!docs.size){ out.innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
+  const t0 = performance.now();
+  ensureKeys();
+  const opt = getOpts();
+  const { terms, phrases, excl } = parseQuery(q);
+  const pageOk = p => opt.scope === 'all' || (opt.scope === 'content' ? p >= 0 : p < 0);
+  const docOk = d => !opt.dir || d.path.startsWith(opt.dir + '/');
+
+  const termInfo = terms.map(t => ({ t, cands: matchTerm(t, opt) }));
+  const acc = new Map();
+  const getAcc = id => {
+    let a = acc.get(id);
+    if (!a){ a = { ts: new Array(terms.length).fill(0), hits: 0, pages: new Map(), hl: new Set(), nameS: 0 }; acc.set(id, a); }
+    return a;
+  };
+  termInfo.forEach((ti, idx) => {
+    for (const [w, s] of ti.cands){
+      for (const [id, pgs] of vocab.get(w)){
+        const d = docs.get(id); if (!d || !docOk(d)) continue;
+        const ps = pgs.filter(pageOk); if (!ps.length) continue;
+        const a = getAcc(id);
+        a.ts[idx] = Math.max(a.ts[idx], s);
+        a.hl.add(w);
+        for (const p of ps){
+          if (p < 0) a.nameS = Math.max(a.nameS, s);
+          else { a.pages.set(p, (a.pages.get(p) || 0) + s); a.hits += s; }
+        }
+      }
+    }
+  });
+
+  let ids = terms.length
+    ? [...acc.keys()].filter(id => { const a = acc.get(id); return opt.mode === 'and' ? a.ts.every(v => v > 0) : a.ts.some(v => v > 0); })
+    : [...docs.values()].filter(docOk).map(d => d.id);
+
+  if (phrases.length){
+    ids = ids.filter(id => {
+      const d = docs.get(id), c = normPages(d), a = getAcc(id);
+      for (const ph of phrases){
+        const needle = ' ' + ph.join(' ') + ' ';
+        let found = false;
+        if (opt.scope !== 'content' && c.nn.includes(needle)){ found = true; a.nameS = Math.max(a.nameS, 1); }
+        if (opt.scope !== 'name') c.np.forEach((txt, p) => {
+          if (txt.includes(needle)){ found = true; a.pages.set(p, (a.pages.get(p) || 0) + 1.5); a.hits += 1.5; }
+        });
+        if (!found) return false;
+        ph.forEach(w => a.hl.add(w));
+      }
+      return true;
+    });
+  }
+  if (excl.length){
+    const bad = new Set();
+    for (const ex of excl){
+      if (ex.length === 1){ const m = vocab.get(ex[0]); if (m) for (const id of m.keys()) bad.add(id); }
+      else {
+        const needle = ' ' + ex.join(' ') + ' ';
+        for (const id of ids) if (normPages(docs.get(id)).np.some(t => t.includes(needle))) bad.add(id);
+      }
+    }
+    ids = ids.filter(id => !bad.has(id));
+  }
+
+  const logCap = Math.log1p(40);
+  lastResults = (terms.length || phrases.length) ? ids.map(id => {
+    const a = acc.get(id) || { ts: [], hits: 0, pages: new Map(), hl: new Set(), nameS: 0 };
+    const matched = a.ts.filter(v => v > 0);
+    const quality = matched.length ? matched.reduce((x, y) => x + y, 0) / matched.length : 1;
+    const coverage = terms.length ? matched.length / terms.length : 1;
+    const score = 60 * quality * coverage + 25 * Math.min(1, Math.log1p(a.hits) / logCap) + 15 * a.nameS;
+    return { doc: docs.get(id), a, score: Math.round(Math.min(100, score)) };
+  }) : [];
+  const s = opt.sort;
+  lastResults.sort((x, y) =>
+    s === 'name' ? x.doc.name.localeCompare(y.doc.name, 'de') :
+    s === 'date' ? y.doc.mtime - x.doc.mtime :
+    (y.score - x.score) || x.doc.name.localeCompare(y.doc.name, 'de'));
+
+  let vh = '';
+  if (termInfo.length){
+    vh = '<div class="variants">' + termInfo.map(ti => {
+      if (!ti.cands.size) return `<div><b>${esc(ti.t)}</b>: <span class="chip none">nicht gefunden</span></div>`;
+      const vars = [...ti.cands].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (!vars.length) return '';
+      const restN = ti.cands.size - (ti.cands.has(ti.t) ? 1 : 0) - vars.length;
+      return `<div><b>${esc(ti.t)}</b> berücksichtigt auch: ${vars.map(([w]) => `<span class="chip">${esc(display.get(w) || w)}</span>`).join('')}${restN > 0 ? ` +${restN} weitere` : ''}</div>`;
+    }).join('') + '</div>';
+  }
+  const ms = Math.round(performance.now() - t0);
+  out.innerHTML = vh + `<div class="summary"><b>${lastResults.length}</b> Dokument${lastResults.length === 1 ? '' : 'e'} gefunden (${ms} ms)${building ? ' – Index wird noch aufgebaut' : ''}</div><div id="list"></div>`;
+  shown = 0;
+  renderMore();
+}
+
+/* ---------- Ergebnisdarstellung ---------- */
+function snippet(text, hl){
+  const toks = [...text.matchAll(WORD_RE)];
+  const isHit = toks.map(t => hl.has(norm(t[0])));
+  const first = isHit.indexOf(true);
+  if (first < 0) return null;
+  const start = Math.max(0, first - 12), end = Math.min(toks.length - 1, first + 22);
+  let html = start > 0 ? '… ' : '';
+  for (let i = start; i <= end; i++){
+    const t = toks[i];
+    html += isHit[i] ? `<mark>${esc(t[0])}</mark>` : esc(t[0]);
+    if (i < end) html += esc(text.slice(t.index + t[0].length, toks[i + 1].index).replace(/\s+/g, ' '));
+  }
+  if (end < toks.length - 1) html += ' …';
+  return html;
+}
+const fmtDate = ms => ms ? new Date(ms).toLocaleDateString('de-DE') : '';
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+
+function renderMore(){
+  const list = $('#list'); if (!list) return;
+  const old = $('#moreBtn'); if (old) old.remove();
+  const slice = lastResults.slice(shown, shown + 30);
+  for (const r of slice){
+    const d = r.doc, a = r.a;
+    const pagesSorted = [...a.pages].sort((x, y) => y[1] - x[1] || x[0] - y[0]);
+    let tags = '';
+    if (a.nameS > 0) tags += '<span class="tag name">im Dateinamen</span>';
+    if (d.status === 'empty') tags += '<span class="tag empty">ohne Text</span>';
+    if (d.status === 'error') tags += '<span class="tag err">nicht lesbar</span>';
+    if (d.status === 'pending') tags += '<span class="tag pend">noch nicht eingelesen</span>';
+    let snips = '';
+    for (const [p] of pagesSorted.slice(0, 3)){
+      const sn = snippet(d.pages[p] || '', a.hl);
+      if (sn) snips += `<div class="snip"><div class="pg"><button class="link" data-pdf="${esc(d.id)}" data-page="${p}">Seite ${p + 1} ↗</button></div>${sn}</div>`;
+    }
+    const rest = pagesSorted.slice(3).map(x => x[0]).sort((x, y) => x - y);
+    const restHtml = rest.length ? `<div class="more-pages">Weitere Seiten: ${rest.slice(0, 30).map(p => `<button class="link" data-pdf="${esc(d.id)}" data-page="${p}">${p + 1}</button>`).join('')}${rest.length > 30 ? ' …' : ''}</div>` : '';
+    const el = document.createElement('div'); el.className = 'res';
+    el.innerHTML = `
+      <div class="res-head">
+        <div class="grow">
+          <div class="res-title">${esc(d.name)}${tags}</div>
+          <div class="res-path">${esc(d.path.split('/').slice(0, -1).join(' › '))}</div>
+          <div class="badges"><span>${(d.pages || []).length} Seiten</span>${a.pages.size ? `<span>Treffer auf ${a.pages.size} Seite${a.pages.size === 1 ? '' : 'n'}</span>` : ''}<span>${fmtSize(d.size)}</span><span>${fmtDate(d.mtime)}</span></div>
+        </div>
+        <div class="score">${r.score}%<div class="bar"><div style="width:${r.score}%"></div></div></div>
+      </div>
+      <div class="actions">
+        <a class="link" href="${esc(d.webUrl)}" target="_blank" rel="noopener">In OneDrive öffnen ↗</a>
+        <button class="link" data-pdf="${esc(d.id)}" data-page="${pagesSorted.length ? pagesSorted[0][0] : -1}">PDF direkt öffnen${pagesSorted.length ? ' (S. ' + (pagesSorted[0][0] + 1) + ')' : ''}</button>
+      </div>${snips}${restHtml}`;
+    list.appendChild(el);
+  }
+  shown += slice.length;
+  if (shown < lastResults.length){
+    const b = document.createElement('button'); b.id = 'moreBtn';
+    b.textContent = `Weitere ${Math.min(30, lastResults.length - shown)} anzeigen`;
+    b.style.cssText = 'display:block;margin:10px auto'; b.onclick = renderMore; list.after(b);
+  }
+  if (!lastResults.length) list.innerHTML = '<div class="empty">Keine Treffer. Tipp: Unschärfe erhöhen, „ODER“ wählen oder „Klangähnlich“ aktivieren.</div>';
+}
+
+/* PDF direkt öffnen (herunterladen und im Browser-Viewer anzeigen) */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pdf]'); if (!b) return;
+  const d = docs.get(b.dataset.pdf); if (!d) return;
+  const page = +b.dataset.page;
+  const win = window.open('', '_blank');
+  if (win) win.document.write('<p style="font:16px system-ui;padding:20px">PDF wird geladen …</p>');
+  try {
+    const buf = await downloadItem(d.id);
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })) + (page >= 0 ? '#page=' + (page + 1) : '');
+    if (win) win.location.href = url; else location.href = url;
+  } catch (err){
+    if (win) win.close();
+    if (!(err instanceof NeedLogin)) alert('PDF konnte nicht geladen werden: ' + err.message);
+  }
+});
+
+/* ---------- Statistik & Ordnerfilter ---------- */
+function updateStats(){
+  if (!index){ $('#stats').innerHTML = ''; $('#folderLine').textContent = ''; $('#issues').innerHTML = ''; return; }
+  const all = index.docs;
+  const pages = all.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
+  const empty = all.filter(d => d.status === 'empty'), errs = all.filter(d => d.status === 'error'), pend = all.filter(d => d.status === 'pending');
+  $('#folderLine').innerHTML = `Ordner: <b>📁 ${esc(index.folder.name)}</b> · Stand ${new Date(index.built).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
+  $('#stats').innerHTML = `<span><b>${all.length}</b> PDFs</span><span><b>${pages.toLocaleString('de')}</b> Seiten</span>` +
+    (pend.length ? `<span><b>${pend.length}</b> noch offen</span>` : '') +
+    (empty.length ? `<span style="color:var(--warn)"><b>${empty.length}</b> ohne Text</span>` : '') +
+    (errs.length ? `<span style="color:var(--err)"><b>${errs.length}</b> nicht lesbar</span>` : '');
+  let h = '';
+  if (empty.length) h += `<details class="issues"><summary>PDFs ohne Textebene (Scans – nur über den Dateinamen auffindbar)</summary><ul>${empty.map(d => `<li>${esc(d.path)}</li>`).join('')}</ul></details>`;
+  if (errs.length) h += `<details class="issues"><summary>Nicht lesbare PDFs</summary><ul>${errs.map(d => `<li>${esc(d.path)} – ${esc(d.error || '')}</li>`).join('')}</ul></details>`;
+  $('#issues').innerHTML = h;
+}
+function updateDirSelect(){
+  const sel = $('#dir'), cur = sel.value, dirs = new Set();
+  for (const d of docs.values()){
+    const parts = d.path.split('/'); parts.pop();
+    for (let i = 2; i <= parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+  }
+  const sorted = [...dirs].sort((a, b) => a.localeCompare(b, 'de'));
+  sel.innerHTML = '<option value="">Alle Ordner</option>' + sorted.map(p => {
+    const depth = p.split('/').length - 2;
+    return `<option value="${esc(p)}">${'  '.repeat(depth)}${depth ? '└ ' : ''}${esc(p.split('/').pop())}</option>`;
+  }).join('');
+  if (dirs.has(cur)) sel.value = cur;
+}
+let refreshTimer;
+function liveRefresh(now){
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => { if ($('#q').value.trim()) runSearch(); }, now ? 0 : 500);
+}
+
+/* ---------- Ordnerauswahl ---------- */
+let pickStack = [];
+async function openFolderPicker(){
+  pickStack = [{ id: 'root', name: 'OneDrive' }];
+  show('#modal');
+  await renderPicker();
+}
+async function renderPicker(){
+  const cur = pickStack[pickStack.length - 1];
+  $('#crumbs').innerHTML = pickStack.map((f, i) => i < pickStack.length - 1
+    ? `<button class="link" data-crumb="${i}">${esc(f.name)}</button> › ` : `<b>${esc(f.name)}</b>`).join('');
+  $('#modalChoose').disabled = cur.id === 'root';
+  $('#flist').innerHTML = '<div class="muted" style="padding:14px 16px">Lade …</div>';
+  try {
+    const items = (await listChildren(cur.id, 'id,name,folder')).filter(i => i.folder)
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    $('#flist').innerHTML = items.length
+      ? items.map(i => `<button data-fid="${esc(i.id)}" data-fname="${esc(i.name)}">📁 ${esc(i.name)} <span class="muted">${i.folder.childCount != null ? '(' + i.folder.childCount + ')' : ''}</span></button>`).join('')
+      : '<div class="muted" style="padding:14px 16px">Keine Unterordner.</div>';
+  } catch (e){
+    $('#flist').innerHTML = `<div class="muted" style="padding:14px 16px">Fehler: ${esc(e.message)}</div>`;
+  }
+}
+$('#flist').addEventListener('click', e => {
+  const b = e.target.closest('[data-fid]'); if (!b) return;
+  pickStack.push({ id: b.dataset.fid, name: b.dataset.fname }); renderPicker();
+});
+$('#crumbs').addEventListener('click', e => {
+  const b = e.target.closest('[data-crumb]'); if (!b) return;
+  pickStack = pickStack.slice(0, +b.dataset.crumb + 1); renderPicker();
+});
+$('#modalCancel').onclick = () => show('#modal', false);
+$('#modalChoose').onclick = () => {
+  const cur = pickStack[pickStack.length - 1];
+  if (index && index.folder.id !== cur.id && !confirm(`Der bestehende Index für „${index.folder.name}“ wird durch einen neuen für „${cur.name}“ ersetzt. Fortfahren?`)) return;
+  show('#modal', false);
+  buildIndex({ id: cur.id, name: cur.name }, false);
+};
+
+/* ---------- Bedienelemente ---------- */
+let typeTimer;
+$('#q').addEventListener('input', () => { clearTimeout(typeTimer); typeTimer = setTimeout(runSearch, 250); });
+$('#form').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); runSearch(); });
+$('#fuzz').addEventListener('input', () => { $('#fuzzLbl').textContent = FUZZ_LABELS[+$('#fuzz').value]; runSearch(); });
+['#mode', '#scope', '#dir', '#sort', '#partial', '#phon'].forEach(s => $(s).addEventListener('change', runSearch));
+$('#updateBtn').onclick = () => { if (index) buildIndex(index.folder, false); else openFolderPicker(); };
+$('#folderBtn').onclick = openFolderPicker;
+$('#cancelBtn').onclick = () => { cancelBuild = true; setStatus('Breche ab …'); };
+$('#loginBtn').onclick = login;
+$('#saveClientId').onclick = () => {
+  const v = $('#clientIdInput').value.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(v)){ alert('Das sieht nicht wie eine Client-ID aus (Format: 8-4-4-4-12 Zeichen).'); return; }
+  LS.set('clientId', v); location.reload();
+};
+$('#resetBtn').onclick = async () => {
+  if (!confirm('Client-ID, Anmeldung und lokal gespeicherten Index auf diesem Gerät löschen? (Der Index in OneDrive bleibt erhalten.)')) return;
+  LS.del('clientId'); LS.del('tok'); LS.del('pkce'); await Store.del('index'); location.href = redirectUri();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('#q') && !$('#searchCard').classList.contains('hidden')){ e.preventDefault(); $('#q').focus(); }
+});
+
+function showLoginNeeded(){
+  show('#loginCard');
+  $('#acct').innerHTML = '';
+}
+function showAccount(name){
+  $('#acct').innerHTML = `${name ? esc(name) + '<br>' : ''}<button class="link" id="logoutBtn" style="font-size:13px">Abmelden</button>`;
+  $('#logoutBtn').onclick = logout;
+}
+
+/* ---------- Start ---------- */
+(async function start(){
+  if (!window.isSecureContext || !window.crypto || !crypto.subtle){
+    banner('Diese Seite muss über <b>https://</b> aufgerufen werden (z. B. GitHub Pages), sonst ist keine Anmeldung möglich.', 'err');
+  }
+  if (!window.pdfjsLib) banner('Die PDF-Bibliothek fehlt: Bitte <code>pdf.min.js</code> und <code>pdf.worker.min.js</code> neben <code>index.html</code> ins Repository legen. Suchen im vorhandenen Index ist möglich, Einlesen nicht.', 'warn');
+
+  if (!clientId()){
+    $('#redirShow').textContent = redirectUri();
+    show('#setupCard');
+    return;
+  }
+  try { await handleRedirect(); } catch (e){ banner('Anmeldung fehlgeschlagen: ' + esc(e.message), 'err'); }
+
+  // Lokal gespeicherten Index sofort laden (schnell, auch offline)
+  const cached = await Store.get('index');
+  if (cached && cached.idx){ show('#indexCard'); show('#searchCard'); setIndex(cached.idx); }
+
+  const tok = await getToken();
+  if (!tok){ showLoginNeeded(); return; }
+
+  show('#loginCard', false); show('#indexCard'); show('#searchCard');
+  try {
+    const drive = await graphJson('/me/drive?$select=owner');
+    showAccount(drive.owner && drive.owner.user && drive.owner.user.displayName);
+    await syncFromCloud();
+  } catch (e){
+    if (!(e instanceof NeedLogin)) banner('OneDrive konnte nicht erreicht werden: ' + esc(e.message) + (cached ? ' – du suchst im zuletzt gespeicherten Index.' : ''), 'warn');
+  }
+})();
+</script>
+</body>
+</html>
