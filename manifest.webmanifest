@@ -1,6 +1,6 @@
 {
-  "name": "PDF-Suche – Medizinische Recherche",
-  "short_name": "PDF-Suche",
+  "name": "Dr. Martina sucht... – Medizinische Recherche",
+  "short_name": "Dr. Martina",
   "description": "Fuzzy-Volltextsuche in den PDFs deines OneDrive",
   "lang": "de",
   "start_url": "./",
