@@ -3,185 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zAL4Zj0Sd3FwkrX8ffD7K7RaVKCqdrpYLsJg5b3SuZo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PDF-Suche · Medizinische Recherche</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PDF-Suche">
-<meta name="theme-color" content="#2f5bea">
-<title>PDF-Suche · OneDrive</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GXewNOCCEg8wgjJiSxJ5jvFWkQ1YEWFoy3JMKIwWmf0='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <script src="pdf.min.js"></script>
 <style>
   :root{
-    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6eb;
-    --accent:#2f5bea; --accent-soft:#e8eefe; --hit:#fff1a8; --ok:#1f9d55; --warn:#c77700; --err:#d03b3b;
+    color-scheme: light dark;
+    --bg:#f4f7f7; --card:#ffffff; --card-2:#f8fbfb; --ink:#132322; --muted:#5f6f6e; --line:#dfe7e6;
+    --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e0f5f2; --accent-text:#0f766e;
+    --hit:#ffe066; --hit-ink:#1b1b1b; --ok:#16a34a; --warn:#b45309; --err:#dc2626;
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 8px rgba(16,24,40,.06);
+    --radius:14px;
   }
-  *{box-sizing:border-box}
-  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-  .wrap{max-width:1000px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 60px}
-  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-  h1{font-size:22px;margin:0;flex:1}
-  .acct{font-size:13px;color:var(--muted);text-align:right}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
-  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1413; --card:#142120; --card-2:#182826; --ink:#e4eeed; --muted:#93a6a4; --line:#24342f;
+      --accent:#2dd4bf; --accent-ink:#06201d; --accent-soft:#113a35; --accent-text:#5eead4;
+      --hit:#facc15; --hit-ink:#111; --ok:#4ade80; --warn:#fbbf24; --err:#f87171;
+      --shadow:0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-text-size-adjust:100%}
   .hidden{display:none!important}
-  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--ink)}
-  button:hover{border-color:#c5cad3}
+  button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.small{padding:4px 10px;font-size:13px}
-  button.link,a.link{border:none;background:none;color:var(--accent);padding:0;cursor:pointer;text-decoration:none;font-size:inherit}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  input[type=text],input[type=search]{font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;outline:none;width:100%}
-  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-  code{background:#f0f2f5;border-radius:4px;padding:1px 5px;font-size:12.5px;word-break:break-all}
-  .muted{color:var(--muted);font-size:13px}
-  .progress{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
-  .progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
-  .status{color:var(--muted);font-size:13px;margin-top:8px}
-  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
-  .stats b{color:var(--ink)}
-  details.issues{margin-top:6px;font-size:13px}
-  details.issues li{color:var(--muted);word-break:break-all}
-  .search{display:flex;gap:8px}
-  .search input{font-size:17px}
-  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;margin-top:12px}
-  .opts label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
-  .opts select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
-  .opts .check{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
-  .fuzzlbl{color:var(--ink);font-weight:600}
-  details.more summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:10px}
-  .help{font-size:13px;color:var(--muted);margin-top:10px}
-  .variants{font-size:13px;color:var(--muted);margin:0 0 10px}
-  .chip{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12.5px}
-  .chip.none{background:#fde8e8;color:var(--err)}
-  .summary{font-size:14px;color:var(--muted);margin-bottom:10px}
-  .res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.ghost{background:transparent;border-color:transparent}
+  button.link,a.link{background:none;border:none;padding:0;min-height:0;color:var(--accent-text);text-decoration:none;cursor:pointer;font:inherit}
+  code{background:var(--card-2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:13px}
+
+  /* Kopfbereich */
+  .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+  .wrap{max-width:900px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  .brand .t{flex:1;line-height:1.2}
+  .brand .t b{font-size:18px;display:block}
+  .brand .t span{font-size:12.5px;color:var(--muted)}
+  .menuBtn{width:44px;height:44px;padding:0;font-size:22px;border-radius:50%}
+  .searchbox{position:relative}
+  .searchbox input{width:100%;font:inherit;font-size:17px;padding:12px 14px 12px 42px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
+  .searchbox input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .searchbox .mag{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);overflow:hidden;z-index:6}
+  .sugg div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .sugg div:last-child{border-bottom:none}
+  .sugg div.active,.sugg div:hover{background:var(--accent-soft)}
+  .sugg small{color:var(--muted);white-space:nowrap}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:var(--card-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+  .seg button{border:none;background:transparent;min-height:36px;padding:6px 12px;border-radius:8px;font-size:14px;color:var(--muted)}
+  .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+  .optBtn{min-height:42px;padding:6px 12px;font-size:14px}
+  .pill{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+  .pill .act{display:inline-flex;align-items:center;gap:6px}
+  .pill button{min-height:30px;padding:3px 10px;font-size:13px}
+  .bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;width:0;background:var(--accent);transition:width .25s}
+  .spinner{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+  .spinner.big{width:34px;height:34px;border-width:3px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  main{padding:14px 16px calc(60px + env(safe-area-inset-bottom))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px}
+  .banner{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:14px}
+  .banner.warn{background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+  .banner.err{background:color-mix(in srgb,var(--err) 12%,var(--card));border:1px solid color-mix(in srgb,var(--err) 40%,transparent)}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px}
+  .opts label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .opts select{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+  .opts .check{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:14px}
+  .opts .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .help{font-size:13px;color:var(--muted);margin-top:12px}
+
+  .welcome h3{margin:0 0 6px;font-size:18px}
+  .welcome p{margin:6px 0;color:var(--muted);font-size:14.5px}
+  .welcome ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14.5px}
+
+  .variants{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+  .variants>div{margin-bottom:4px}
+  .chip{display:inline-block;background:var(--accent-soft);color:var(--accent-text);border-radius:20px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px;border:none;min-height:0}
+  button.chip{cursor:pointer;font-weight:600}
+  .chip.none{background:color-mix(in srgb,var(--err) 14%,var(--card));color:var(--err)}
+  .summary{font-size:14px;color:var(--muted);margin:2px 0 10px}
+
+  .res{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s}
+  .res:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
   .res-head{display:flex;gap:12px;align-items:flex-start}
-  .res-head .grow{flex:1;min-width:0}
-  .res-title{font-weight:600;font-size:16px;word-break:break-word}
-  .res-path{color:var(--muted);font-size:12.5px;word-break:break-all}
-  .score{min-width:70px;text-align:right;font-size:12px;color:var(--muted)}
-  .bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
-  .bar>div{height:100%;background:var(--ok)}
-  .badges{margin-top:5px;font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
-  .actions{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
-  .snip{margin-top:9px;padding:8px 11px;background:#fafbfc;border-left:3px solid var(--accent-soft);border-radius:4px;font-size:14px;word-break:break-word}
-  .snip .pg{font-size:12px;margin-bottom:2px}
-  mark{background:var(--hit);padding:0 1px;border-radius:2px}
-  .more-pages{font-size:13px;color:var(--muted);margin-top:6px}
-  .more-pages button{margin-right:8px;font-size:13px}
-  .empty{color:var(--muted);text-align:center;padding:28px 0}
-  .banner{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
-  .banner.warn{background:#fff4e5;border:1px solid #f5d29a;color:#7a4a00}
-  .banner.err{background:#fde8e8;border:1px solid #f3b4b4;color:#8a1f1f}
-  .tag{font-size:11px;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;font-weight:500}
-  .tag.empty{background:#fff4e5;color:var(--warn)}
-  .tag.err{background:#fde8e8;color:var(--err)}
-  .tag.name{background:#e7f6ee;color:var(--ok)}
-  .tag.pend{background:#eef0f3;color:var(--muted)}
-  ol.steps{padding-left:20px;margin:6px 0 12px}
-  ol.steps li{margin-bottom:4px}
-  /* Ordnerauswahl */
-  .modal{position:fixed;inset:0;background:rgba(20,25,35,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-  .sheet{background:#fff;width:100%;max-width:560px;max-height:85vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-  @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:14px}}
-  .sheet-head{padding:14px 16px;border-bottom:1px solid var(--line)}
-  .crumbs{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
+  .res-ico{width:38px;height:46px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:700;padding-bottom:6px;flex:none;position:relative}
+  .res-ico::before{content:"";position:absolute;top:9px;left:50%;width:14px;height:14px;transform:translateX(-50%);background:
+    linear-gradient(var(--accent-text),var(--accent-text)) center/14px 4px no-repeat,
+    linear-gradient(var(--accent-text),var(--accent-text)) center/4px 14px no-repeat}
+  .res-main{flex:1;min-width:0}
+  .res-title{font-weight:650;font-size:16px;line-height:1.3;word-break:break-word}
+  .res-path{color:var(--muted);font-size:12.5px;margin-top:2px;word-break:break-word}
+  .score{font-size:12px;color:var(--muted);text-align:right;min-width:48px}
+  .meter{height:5px;width:48px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px;margin-left:auto}
+  .meter>div{height:100%;background:var(--accent)}
+  .badges{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .tag{font-size:11px;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:middle;font-weight:600}
+  .tag.name{background:var(--accent-soft);color:var(--accent-text)}
+  .tag.empty{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn)}
+  .tag.err{background:color-mix(in srgb,var(--err) 14%,var(--card));color:var(--err)}
+  .tag.pend{background:var(--card-2);color:var(--muted)}
+  .snip{margin-top:10px;padding:9px 12px;background:var(--card-2);border-radius:9px;font-size:14.5px;line-height:1.5;word-break:break-word}
+  .snip .pg{font-size:12px;font-weight:600;color:var(--accent-text);margin-bottom:2px}
+  mark{background:var(--hit);color:var(--hit-ink);padding:0 2px;border-radius:3px}
+  .res-actions{display:flex;gap:18px;margin-top:10px;font-size:14px;align-items:center;flex-wrap:wrap}
+  .res-actions button.primary{min-height:36px;padding:6px 14px;font-size:14px}
+  .morePages{font-size:13px;color:var(--muted);margin-top:8px}
+  .morePages button{margin-right:10px;font-size:13px}
+  .empty{color:var(--muted);text-align:center;padding:26px 0}
+  .skel{height:96px;border-radius:var(--radius);margin-bottom:10px;background:linear-gradient(90deg,var(--card) 25%,var(--card-2) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s infinite;border:1px solid var(--line)}
+  @keyframes sh{to{background-position:-200% 0}}
+
+  /* Sheets (Menü, Ordnerwahl) */
+  .modal{position:fixed;inset:0;background:rgba(5,12,11,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet{background:var(--card);width:100%;max-width:560px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  @media(min-width:640px){.modal{align-items:center}.sheet{border-radius:18px}}
+  .sheet-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .sheet-head b{flex:1;font-size:17px}
+  .sheet-body{overflow:auto;padding:14px 18px;flex:1}
+  .sheet-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  .crumbs{font-size:13px;color:var(--muted);padding:8px 18px 0;word-break:break-word}
   .crumbs button{font-size:13px}
   .flist{overflow:auto;flex:1;padding:4px 0}
-  .flist button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #f0f2f5;border-radius:0;padding:12px 16px}
-  .flist button:hover{background:#f6f8fb}
-  .sheet-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  .flist button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:13px 18px;background:transparent}
+  .mrow{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .mrow button{text-align:left}
+  .kv{font-size:14px;color:var(--muted);margin:4px 0}
+  .kv b{color:var(--ink)}
+  details.issues{margin-top:10px;font-size:13.5px}
+  details.issues summary{cursor:pointer;color:var(--accent-text)}
+  details.issues li{color:var(--muted);word-break:break-all}
+
+  /* PDF-Vorschau */
+  .viewer{position:fixed;inset:0;z-index:30;background:#3a4443;display:flex;flex-direction:column}
+  @media (prefers-color-scheme: dark){.viewer{background:#070b0b}}
+  .vw-top{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:var(--card);border-bottom:1px solid var(--line)}
+  .vw-top .ttl{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vw-top button{width:44px;padding:0;font-size:18px}
+  .vw-top a{font-size:14px;white-space:nowrap;padding:0 6px}
+  .vw-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;text-align:center;padding:10px 8px;position:relative}
+  .vw-body canvas{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.35);display:inline-block}
+  .vw-spin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#e7eeed;font-size:14px}
+  .vw-bar{display:flex;gap:4px;align-items:center;justify-content:space-between;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .vw-bar .grp{display:flex;align-items:center;gap:4px}
+  .vw-bar .grp{gap:2px}
+  .vw-bar button{min-width:40px;padding:0 8px;font-size:16px}
+  .vw-bar span{font-size:13px;color:var(--muted);min-width:46px;text-align:center;white-space:nowrap}
+  .vw-bar .hitgrp span{color:var(--accent-text);font-weight:600}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>📄 PDF-Suche</h1>
-    <div class="acct" id="acct"></div>
-  </header>
 
+<div class="top">
+  <div class="wrap">
+    <div class="brand">
+      <img src="icon-180.png" alt="">
+      <div class="t"><b>PDF-Suche</b><span>Medizinische Recherche</span></div>
+      <button class="menuBtn ghost" id="menuBtn" aria-label="Menü">⋯</button>
+    </div>
+    <div class="searchbox">
+      <span class="mag">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      </span>
+      <input id="q" type="search" placeholder="Suchbegriff, z. B. Metformin Niereninsuffizienz" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="sugg hidden" id="sugg" role="listbox"></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="fuzzSeg" role="group" aria-label="Unschärfe">
+        <button data-level="0">Genau</button>
+        <button data-level="2" class="on">Normal</button>
+        <button data-level="3">Großzügig</button>
+      </div>
+      <button class="optBtn" id="optBtn">Filter ▾</button>
+    </div>
+    <div class="pill" id="pill"></div>
+    <div class="bar hidden" id="progress"><div></div></div>
+  </div>
+</div>
+
+<main class="wrap">
   <div id="banner"></div>
 
-  <!-- Einrichtung -->
   <div class="card hidden" id="setupCard">
     <h2>Einrichtung</h2>
-    <p>Diese Seite braucht einmalig die <b>Anwendungs-ID (Client-ID)</b> deiner App-Registrierung bei Microsoft.</p>
-    <p class="muted">Bei der Registrierung als Plattform <b>„Single-Page-Anwendung (SPA)“</b> wählen und genau diese Umleitungs-URI eintragen:</p>
-    <p><code id="redirShow"></code></p>
-    <div class="row" style="flex-wrap:nowrap">
-      <input type="text" id="clientIdInput" placeholder="z. B. 1a2b3c4d-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p>Diese Seite braucht die <b>Anwendungs-ID (Client-ID)</b> der App-Registrierung.</p>
+    <p style="font-size:14px;color:var(--muted)">Umleitungs-URI (Plattform „Single-Page-Anwendung“): <code id="redirShow"></code></p>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="clientIdInput" placeholder="z. B. 1a2b3c4d-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)">
       <button class="primary" id="saveClientId">Speichern</button>
     </div>
   </div>
 
-  <!-- Anmeldung -->
   <div class="card hidden" id="loginCard">
     <h2>Anmelden</h2>
-    <p>Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die PDFs liegen. Die App kann deine Dateien nur <b>lesen</b> und schreibt ausschließlich ihren Suchindex in einen eigenen App-Ordner.</p>
+    <p style="margin-top:0">Melde dich mit dem Microsoft-Konto an, in dessen OneDrive die PDFs liegen. Die App kann deine Dateien nur <b>lesen</b> und speichert ihren Suchindex in einem eigenen App-Ordner.</p>
     <button class="primary" id="loginBtn">Mit Microsoft anmelden</button>
   </div>
 
-  <!-- Index -->
-  <div class="card hidden" id="indexCard">
-    <h2>Suchindex</h2>
-    <div id="folderLine" class="muted"></div>
-    <div class="stats" id="stats"></div>
-    <div class="progress hidden" id="progress"><div></div></div>
-    <div class="status" id="status"></div>
-    <div class="row" style="margin-top:10px">
-      <button class="primary" id="updateBtn">Index aktualisieren</button>
-      <button id="folderBtn">Ordner wählen</button>
-      <button id="cancelBtn" class="hidden">Abbrechen</button>
+  <div class="card hidden" id="optsCard">
+    <div class="opts">
+      <label>Verknüpfung
+        <select id="mode"><option value="and">Alle Begriffe (UND)</option><option value="or">Mindestens ein Begriff (ODER)</option></select>
+      </label>
+      <label>Suchen in
+        <select id="scope"><option value="all">Inhalt und Dateiname</option><option value="content">Nur Inhalt</option><option value="name">Nur Dateiname</option></select>
+      </label>
+      <label>Ordner
+        <select id="dir"><option value="">Alle Ordner</option></select>
+      </label>
+      <label>Sortierung
+        <select id="sort"><option value="score">Relevanz</option><option value="date">Neueste zuerst</option><option value="name">Dateiname A–Z</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="partial" checked> Wortteile finden („insuffizienz“ in „Niereninsuffizienz“)</label>
+      <label class="check"><input type="checkbox" id="phon"> Klangähnlich (z. B. bei Eigennamen)</label>
     </div>
-    <div id="issues"></div>
-  </div>
-
-  <!-- Suche -->
-  <div class="card hidden" id="searchCard">
-    <form class="search" id="form" autocomplete="off">
-      <input id="q" type="search" placeholder="Suchbegriffe, z. B. Mietvertrag Kündigung" enterkeyhint="search">
-      <button class="primary" type="submit">Suchen</button>
-    </form>
-    <details class="more" id="optsBox">
-      <summary>Suchoptionen</summary>
-      <div class="opts">
-        <label>Unschärfe: <span class="fuzzlbl" id="fuzzLbl">Mittel</span>
-          <input type="range" id="fuzz" min="0" max="3" step="1" value="2">
-        </label>
-        <label>Verknüpfung
-          <select id="mode"><option value="and">Alle Begriffe (UND)</option><option value="or">Mindestens ein Begriff (ODER)</option></select>
-        </label>
-        <label>Suchen in
-          <select id="scope"><option value="all">Inhalt und Dateiname</option><option value="content">Nur Inhalt</option><option value="name">Nur Dateiname</option></select>
-        </label>
-        <label>Ordner
-          <select id="dir"><option value="">Alle Ordner</option></select>
-        </label>
-        <label>Sortierung
-          <select id="sort"><option value="score">Relevanz</option><option value="name">Dateiname</option><option value="date">Änderungsdatum (neueste)</option></select>
-        </label>
-        <label class="check"><input type="checkbox" id="partial" checked> Wortteile finden („vertrag“ in „Mietvertrag“)</label>
-        <label class="check"><input type="checkbox" id="phon"> Klangähnlich (Meier ≈ Mayer)</label>
-      </div>
-      <div class="help">
-        <code>"genaue Phrase"</code> muss wörtlich vorkommen · <code>-wort</code> schließt aus · Groß-/Kleinschreibung und Umlaute (ä/ae, ß/ss) sind egal.
-      </div>
-    </details>
+    <div class="help"><code>"genaue Phrase"</code> muss wörtlich vorkommen · <code>-wort</code> schließt Dokumente aus · Groß-/Kleinschreibung und Umlaute sind egal.</div>
   </div>
 
   <div id="results"></div>
+</main>
 
-  <p class="muted" style="margin-top:30px;text-align:center"><button class="link" id="resetBtn" style="font-size:12px;color:var(--muted)">Einstellungen zurücksetzen</button></p>
+<!-- Menü -->
+<div class="modal hidden" id="menuModal">
+  <div class="sheet">
+    <div class="sheet-head"><b>Suchindex & Konto</b><button class="ghost" data-close="menuModal" aria-label="Schließen">✕</button></div>
+    <div class="sheet-body" id="menuBody"></div>
+  </div>
 </div>
 
 <!-- Ordnerauswahl -->
-<div class="modal hidden" id="modal">
+<div class="modal hidden" id="folderModal">
   <div class="sheet">
-    <div class="sheet-head"><b>Ordner wählen</b><div class="crumbs" id="crumbs"></div></div>
+    <div class="sheet-head"><b>Ordner wählen</b><button class="ghost" data-close="folderModal" aria-label="Schließen">✕</button></div>
+    <div class="crumbs" id="crumbs"></div>
     <div class="flist" id="flist"></div>
     <div class="sheet-foot">
-      <button id="modalCancel">Abbrechen</button>
+      <button data-close="folderModal">Abbrechen</button>
       <button class="primary" id="modalChoose">Diesen Ordner durchsuchen</button>
     </div>
+  </div>
+</div>
+
+<!-- PDF-Vorschau -->
+<div class="viewer hidden" id="viewer">
+  <div class="vw-top">
+    <button class="ghost" id="vwClose" aria-label="Schließen">✕</button>
+    <div class="ttl" id="vwTitle"></div>
+    <a class="link" id="vwOneDrive" target="_blank" rel="noopener">OneDrive ↗</a>
+  </div>
+  <div class="vw-body" id="vwBody">
+    <div class="vw-spin" id="vwSpin"><div class="spinner big"></div><div id="vwSpinText">PDF wird geladen …</div></div>
+    <canvas id="vwCanvas"></canvas>
+  </div>
+  <div class="vw-bar">
+    <div class="grp"><button id="vwPrev" aria-label="Vorherige Seite">‹</button><span id="vwPage">–</span><button id="vwNext" aria-label="Nächste Seite">›</button></div>
+    <div class="grp hitgrp" id="vwHitGrp"><button id="vwHitPrev" aria-label="Vorherige Fundstelle">◀</button><span id="vwHit"></span><button id="vwHitNext" aria-label="Nächste Fundstelle">▶</button></div>
+    <div class="grp"><button id="vwZoomOut" aria-label="Verkleinern">−</button><button id="vwZoomIn" aria-label="Vergrößern">+</button></div>
   </div>
 </div>
 
@@ -189,19 +281,21 @@
 "use strict";
 /* ==========================================================================
    Konfiguration
-   Die Client-ID ist fest eingetragen. Jede Änderung an diesem
-   Skript verändert seine Prüfsumme; dann muss der 'sha256-…'-Wert in der
+   Die Client-ID ist fest eingetragen. Jede Änderung an diesem Skript
+   verändert seine Prüfsumme; dann muss der 'sha256-…'-Wert in der
    Content-Security-Policy oben angepasst werden, sonst blockiert der Browser
    das Skript.
    ========================================================================== */
 const CONFIG = {
   clientId: 'a0d9c3c1-d199-4cbc-8490-70a862c7db6d',   // App-Registrierung „PDF-Suche“
-  authority: 'https://login.microsoftonline.com/consumers/oauth2/v2.0',   // private Microsoft-Konten
+  authority: 'https://login.microsoftonline.com/consumers/oauth2/v2.0',
   scopes: 'Files.Read Files.ReadWrite.AppFolder offline_access',
-  indexFile: 'pdf-suche-index.json.gz'
+  indexFile: 'pdf-suche-index.json.gz',
+  autoCheckMinutes: 15,       // automatische Prüfung auf neue PDFs höchstens alle X Minuten
+  autoMaxFiles: 40            // mehr neue PDFs werden nicht still, sondern auf Nachfrage eingelesen
 };
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const PDFJS_WORKER = 'pdf.worker.min.js';   // liegt im selben Repository wie diese Seite
+const PDFJS_WORKER = 'pdf.worker.min.js';
 
 /* ---------- Hilfsfunktionen ---------- */
 const $ = s => document.querySelector(s);
@@ -213,16 +307,16 @@ const LS = {
   set(k, v){ try { localStorage.setItem('pdfsuche.' + k, v); } catch {} },
   del(k){ try { localStorage.removeItem('pdfsuche.' + k); } catch {} }
 };
-function banner(text, kind = 'warn'){
-  $('#banner').innerHTML = text ? `<div class="banner ${kind}">${text}</div>` : '';
-}
-function setStatus(t){ $('#status').textContent = t || ''; }
+function banner(html, kind = 'warn'){ $('#banner').innerHTML = html ? `<div class="banner ${kind}">${html}</div>` : ''; }
 const clientId = () => CONFIG.clientId || LS.get('clientId') || '';
 const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/i, '');
+const fmtDate = ms => ms ? new Date(ms).toLocaleDateString('de-DE') : '';
+const fmtDateTime = ms => ms ? new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
 
-/* ---------- Lokaler Speicher (IndexedDB) für den Index ---------- */
+/* ---------- Lokaler Speicher (IndexedDB) ---------- */
 const Store = {
   db: null,
   open(){
@@ -252,7 +346,7 @@ const Store = {
 };
 
 /* ==========================================================================
-   Anmeldung: OAuth 2.0 Authorization Code Flow mit PKCE (ohne Bibliothek)
+   Anmeldung: OAuth 2.0 Authorization Code Flow mit PKCE
    ========================================================================== */
 function b64url(bytes){ let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const randStr = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
@@ -267,6 +361,7 @@ async function login(){
   });
   location.href = CONFIG.authority + '/authorize?' + p;
 }
+function getTok(){ try { return JSON.parse(LS.get('tok') || 'null'); } catch { return null; } }
 async function tokenRequest(params){
   const body = new URLSearchParams({ client_id: clientId(), scope: CONFIG.scopes, ...params });
   const r = await fetch(CONFIG.authority + '/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
@@ -276,7 +371,6 @@ async function tokenRequest(params){
   LS.set('tok', JSON.stringify(tok));
   return tok;
 }
-function getTok(){ try { return JSON.parse(LS.get('tok') || 'null'); } catch { return null; } }
 async function handleRedirect(){
   const u = new URL(location.href);
   const code = u.searchParams.get('code'), err = u.searchParams.get('error');
@@ -337,13 +431,13 @@ async function listChildren(id, select){
   }
   return out;
 }
-async function listPdfs(folderId, basePath, out){
+async function listPdfs(folderId, basePath, out, onCount){
   for (const it of await listChildren(folderId, 'id,name,folder,file,size,lastModifiedDateTime,cTag,webUrl')){
-    if (it.folder) await listPdfs(it.id, basePath + '/' + it.name, out);
+    if (it.folder) await listPdfs(it.id, basePath + '/' + it.name, out, onCount);
     else if (it.file && /\.pdf$/i.test(it.name)){
       out.push({ id: it.id, name: it.name, path: basePath + '/' + it.name, size: it.size,
                  mtime: Date.parse(it.lastModifiedDateTime) || 0, ctag: it.cTag || '', webUrl: it.webUrl });
-      if (out.length % 20 === 0) setStatus(`Lese Ordnerstruktur … ${out.length} PDFs gefunden`);
+      if (onCount && out.length % 20 === 0) onCount(out.length);
     }
   }
 }
@@ -375,31 +469,58 @@ async function maybeGunzip(buf){
 }
 
 /* ==========================================================================
+   Statusanzeige unter dem Suchfeld
+   ========================================================================== */
+let activity = null;   // { text, spin, progress, action:{label,fn} }
+function setActivity(a){ activity = a; renderPill(); }
+function renderPill(){
+  const p = $('#pill');
+  let h = '';
+  if (index){
+    const n = index.docs.length;
+    h += `<span>📁 ${esc(index.folder.name)} · ${n} PDF${n === 1 ? '' : 's'}</span>`;
+  }
+  if (activity){
+    h += `<span class="act">${activity.spin ? '<span class="spinner"></span>' : ''}${esc(activity.text)}</span>`;
+    if (activity.action) h += `<button id="pillAction">${esc(activity.action.label)}</button>`;
+  } else if (index){
+    h += `<span>· Stand ${fmtDateTime(index.built)}</span>`;
+  }
+  p.innerHTML = h;
+  const btn = $('#pillAction'); if (btn) btn.onclick = activity.action.fn;
+  const pr = $('#progress');
+  const hasProg = activity && typeof activity.progress === 'number';
+  pr.classList.toggle('hidden', !hasProg);
+  if (hasProg) pr.firstElementChild.style.width = (activity.progress * 100).toFixed(1) + '%';
+}
+
+/* ==========================================================================
    Index in OneDrive (App-Ordner) laden und speichern
    ========================================================================== */
 let index = null;        // { version, folder:{id,name}, built, docs:[...] }
 const idxPath = () => `/me/drive/special/approot:/${encodeURIComponent(CONFIG.indexFile)}:`;
 
 async function syncFromCloud(){
-  setStatus('Prüfe Index in OneDrive …');
+  setActivity({ text: 'Prüfe Index …', spin: true });
   let meta = null;
   try { meta = await graphJson(idxPath().replace(/:$/, '')); }
   catch (e){ if (e.status !== 404) throw e; }
   if (!meta){
-    if (!index){ setStatus('Noch kein Index vorhanden. Wähle den Ordner, der durchsucht werden soll.'); openFolderPicker(); }
-    else setStatus('');
+    setActivity(null);
+    if (!index) openFolderPicker();
     return;
   }
   const cached = await Store.get('index');
-  if (cached && cached.etag === meta.eTag && index){ setStatus(''); return; }
-  setStatus('Lade Index aus OneDrive …');
+  if (cached && cached.etag === meta.eTag && index){ setActivity(null); return; }
+  setActivity({ text: 'Lade Index …', spin: true });
+  if (!index) showSkeleton();
   let buf;
   if (meta['@microsoft.graph.downloadUrl']) buf = await (await fetch(meta['@microsoft.graph.downloadUrl'])).arrayBuffer();
   else buf = await (await graph(idxPath() + '/content')).arrayBuffer();
   const idx = JSON.parse(await maybeGunzip(buf));
   await Store.put('index', { etag: meta.eTag, idx });
   setIndex(idx);
-  setStatus('');
+  setActivity(null);
 }
 
 let saveChain = Promise.resolve();
@@ -418,7 +539,7 @@ async function saveIndex(){
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } })
     });
-    const CH = 320 * 1024 * 16;   // 5 MiB, Vielfaches von 320 KiB
+    const CH = 320 * 1024 * 16;
     for (let o = 0; o < bytes.length; o += CH){
       const part = bytes.subarray(o, Math.min(o + CH, bytes.length));
       const r = await fetch(s.uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${bytes.length}` }, body: part });
@@ -430,7 +551,7 @@ async function saveIndex(){
 }
 
 /* ==========================================================================
-   Index aufbauen / aktualisieren
+   Index aufbauen / aktualisieren (auch automatisch im Hintergrund)
    ========================================================================== */
 let building = false, cancelBuild = false, wakeLock = null;
 async function keepAwake(on){
@@ -439,43 +560,56 @@ async function keepAwake(on){
     else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
   } catch {}
 }
-function permanentError(e){ return e && /Password|InvalidPDF/i.test(e.name || ''); }
+const permanentError = e => e && /Password|InvalidPDF/i.test(e.name || '');
 
-async function buildIndex(folder, full){
+async function buildIndex(folder, { full = false, silent = false } = {}){
   if (building) return;
-  if (!window.pdfjsLib){ banner('Die PDF-Bibliothek fehlt (<code>pdf.min.js</code> / <code>pdf.worker.min.js</code> im Repository).', 'err'); return; }
+  if (!window.pdfjsLib){ if (!silent) banner('Die PDF-Bibliothek fehlt (<code>pdf.min.js</code> / <code>pdf.worker.min.js</code> im Repository).', 'err'); return; }
   building = true; cancelBuild = false;
-  show('#cancelBtn'); $('#updateBtn').disabled = $('#folderBtn').disabled = true;
-  keepAwake(true);
+  let total = 0, done = 0;
   try {
-    setStatus('Lese Ordnerstruktur …');
+    setActivity({ text: silent ? 'Suche nach neuen PDFs …' : 'Lese Ordnerstruktur …', spin: true });
     const files = [];
-    await listPdfs(folder.id, folder.name, files);
-    const old = new Map(full ? [] : (index && index.folder && index.folder.id === folder.id ? index.docs : []).map(d => [d.id, d]));
+    await listPdfs(folder.id, folder.name, files, n => { if (!silent) setActivity({ text: `${n} PDFs gefunden …`, spin: true }); });
+    const sameFolder = index && index.folder && index.folder.id === folder.id;
+    const old = new Map(full || !sameFolder ? [] : index.docs.map(d => [d.id, d]));
     const docsNew = [], todo = [];
+    let changed = !sameFolder || full;
     for (const f of files){
       const o = old.get(f.id);
       if (o && o.ctag === f.ctag && (o.status === 'ok' || o.status === 'empty' || (o.status === 'error' && o.permanent))){
+        if (o.path !== f.path || o.name !== f.name || o.webUrl !== f.webUrl || o.mtime !== f.mtime) changed = true;
         docsNew.push({ ...o, ...f });
       } else {
         const d = { ...f, pages: [], status: 'pending' };
         docsNew.push(d); todo.push(d);
       }
     }
-    const removed = old.size ? [...old.keys()].filter(id => !files.some(f => f.id === id)).length : 0;
-    index = { version: 1, folder, built: Date.now(), docs: docsNew };
-    setIndex(index);
-    if (!todo.length){
-      setStatus(`Index ist aktuell. ${removed ? removed + ' gelöschte PDFs entfernt. ' : ''}Keine neuen oder geänderten PDFs.`);
-      await queueSave();
+    const fileIds = new Set(files.map(f => f.id));
+    const removed = [...old.keys()].filter(id => !fileIds.has(id)).length;
+    if (removed) changed = true;
+    LS.set('lastCheck', String(Date.now()));
+
+    if (!todo.length && !changed){
+      setActivity(silent ? null : { text: 'Alles aktuell – keine neuen oder geänderten PDFs.' });
+      if (!silent) setTimeout(() => { if (activity && /aktuell/.test(activity.text)) setActivity(null); }, 4000);
       return;
     }
-    const total = todo.length; let done = 0;
-    const prog = () => {
-      show('#progress');
-      $('#progress').firstElementChild.style.width = (100 * done / total).toFixed(1) + '%';
-      setStatus(`Lese PDFs ein … ${done} von ${total}` + (total > 30 ? ' – Bildschirm bitte nicht sperren.' : ''));
-    };
+    if (silent && todo.length > CONFIG.autoMaxFiles){
+      setActivity({ text: `${todo.length} neue/geänderte PDFs gefunden`, action: { label: 'Jetzt einlesen', fn: () => { setActivity(null); buildIndex(folder); } } });
+      return;
+    }
+    index = { version: 1, folder, built: Date.now(), docs: docsNew };
+    setIndex(index);
+    total = todo.length;
+    if (!total){ await queueSave(); setActivity(silent ? null : { text: 'Index aktualisiert.' }); return; }
+
+    keepAwake(true);
+    const prog = () => setActivity({
+      text: `Lese ${total === 1 ? 'neues PDF' : 'neue PDFs'} ein … ${done}/${total}` + (!silent && total > 30 ? ' – Bildschirm nicht sperren' : ''),
+      spin: true, progress: done / total,
+      action: { label: 'Abbrechen', fn: () => { cancelBuild = true; setActivity({ text: 'Breche ab …', spin: true }); } }
+    });
     prog();
     const worker = async () => {
       while (todo.length && !cancelBuild){
@@ -493,27 +627,37 @@ async function buildIndex(folder, full){
         }
         addToVocab(d, 'content');
         done++; prog();
-        if (done % 25 === 0){ queueSave(); liveRefresh(); updateStats(); }
+        if (done % 25 === 0){ queueSave(); liveRefresh(); }
       }
     };
     await Promise.all([worker(), worker()]);
-    setStatus(cancelBuild ? 'Abgebrochen. Speichere bisherigen Stand …' : 'Speichere Index in OneDrive …');
+    setActivity({ text: 'Speichere Index …', spin: true });
     await queueSave();
-    setStatus(cancelBuild ? `Abgebrochen nach ${done} von ${total} PDFs. „Index aktualisieren“ setzt später fort.` : `Fertig: ${done} PDF${done === 1 ? '' : 's'} neu eingelesen.`);
+    setActivity({ text: cancelBuild ? `Abgebrochen nach ${done} von ${total}. Später fortsetzen über ⋯ › Index aktualisieren.` : `${done} PDF${done === 1 ? '' : 's'} neu eingelesen.` });
+    setTimeout(() => { if (activity && !activity.spin) setActivity(null); }, 6000);
   } catch (e){
-    if (!(e instanceof NeedLogin)) banner('Fehler beim Aufbau des Index: ' + esc(e.message), 'err');
+    if (e instanceof NeedLogin) setActivity(null);
+    else if (silent) setActivity({ text: 'Automatische Aktualisierung nicht möglich.' });
+    else { setActivity(null); banner('Fehler beim Aktualisieren des Index: ' + esc(e.message), 'err'); }
   } finally {
     building = false;
-    show('#cancelBtn', false); show('#progress', false);
-    $('#updateBtn').disabled = $('#folderBtn').disabled = false;
     keepAwake(false);
-    updateStats(); updateDirSelect(); liveRefresh(true);
+    updateDirSelect(); liveRefresh(true);
+    if (!$('#menuModal').classList.contains('hidden')) renderMenu();
   }
+}
+async function maybeAutoUpdate(){
+  if (building || !index || document.hidden) return;
+  const last = +LS.get('lastCheck') || 0;
+  if (Date.now() - last < CONFIG.autoCheckMinutes * 60000) return;
+  if (!(await getToken())) return;
+  buildIndex(index.folder, { silent: true });
 }
 
 /* ---------- PDF-Text extrahieren ---------- */
 async function extractText(buffer){
-  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false });
+  const pdf = await task.promise;
   const pages = [];
   try {
     for (let i = 1; i <= pdf.numPages; i++){
@@ -536,7 +680,7 @@ async function extractText(buffer){
       pages.push(s);
       page.cleanup();
     }
-  } finally { pdf.destroy(); }
+  } finally { task.destroy(); }
   return pages;
 }
 
@@ -544,12 +688,11 @@ async function extractText(buffer){
    Suchindex im Speicher
    ========================================================================== */
 const WORD_RE = /[\p{L}\p{N}]+/gu;
-const FUZZ_LABELS = ['Exakt', 'Gering', 'Mittel', 'Hoch'];
-const docs = new Map();      // id -> Dokument
+const docs = new Map();
 const vocab = new Map();     // normWort -> Map(docId -> [Seiten]; -1 = Dateiname)
 const display = new Map();   // normWort -> Originalschreibweise
 const normCache = new WeakMap();
-let vocabKeys = [], phonIndex = null, vocabDirty = true;
+let vocabKeys = [], sortedKeys = [], phonIndex = null, vocabDirty = true;
 
 function norm(s){
   return s.toLowerCase()
@@ -575,11 +718,13 @@ function setIndex(idx){
   index = idx;
   docs.clear(); vocab.clear(); display.clear(); vocabDirty = true;
   for (const d of idx.docs){ docs.set(d.id, d); addToVocab(d, 'all'); }
-  updateStats(); updateDirSelect(); liveRefresh(true);
+  updateDirSelect(); renderPill(); liveRefresh(true);
 }
 function ensureKeys(){
   if (!vocabDirty) return;
-  vocabKeys = [...vocab.keys()]; phonIndex = null; vocabDirty = false;
+  vocabKeys = [...vocab.keys()];
+  sortedKeys = vocabKeys.slice().sort();
+  phonIndex = null; vocabDirty = false;
 }
 function normPages(d){
   let c = normCache.get(d);
@@ -685,6 +830,13 @@ function matchTerm(t, opt){
   if (res.size > 300) return new Map([...res].sort((a, b) => b[1] - a[1]).slice(0, 300));
   return res;
 }
+/* „Meintest du …?“ – ähnlichste vorhandene Wörter, auch bei großer Abweichung */
+function didYouMean(t){
+  ensureKeys();
+  const c = matchTerm(t, { level: 3, partial: false, phon: true });
+  return [...c].map(([w, s]) => [w, s + 0.02 * Math.log1p(vocab.get(w).size)])
+    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+}
 function parseQuery(q){
   const terms = [], phrases = [], excl = [];
   for (const m of q.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g)){
@@ -700,16 +852,28 @@ function parseQuery(q){
 }
 
 /* ---------- Suche ---------- */
-let lastResults = [], shown = 0;
+let lastResults = [], shown = 0, fuzzLevel = +(LS.get('fuzz') ?? 2);
 function getOpts(){
-  return { level: +$('#fuzz').value, mode: $('#mode').value, scope: $('#scope').value, dir: $('#dir').value,
+  return { level: fuzzLevel, mode: $('#mode').value, scope: $('#scope').value, dir: $('#dir').value,
            partial: $('#partial').checked, phon: $('#phon').checked, sort: $('#sort').value };
+}
+function showSkeleton(){ $('#results').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; }
+function showWelcome(){
+  const n = index ? index.docs.length : 0;
+  $('#results').innerHTML = `<div class="card welcome">
+    <h3>Was möchtest du nachschlagen?</h3>
+    <p>${n ? `Durchsucht werden <b>${n} PDFs</b> aus „${esc(index.folder.name)}“.` : 'Sobald der Index bereit ist, kannst du hier suchen.'}</p>
+    <ul>
+      <li>Tippfehler und Schreibvarianten werden toleriert (z. B. <i>Metformn</i>, <i>Diabetis</i>).</li>
+      <li>Wortteile werden gefunden: <i>insuffizienz</i> findet auch <i>Niereninsuffizienz</i>.</li>
+      <li>Mehrere Begriffe grenzen ein: <i>Metformin Kontraindikation</i>.</li>
+      <li><code>"genaue Phrase"</code> sucht wörtlich, <code>-wort</code> schließt aus.</li>
+    </ul></div>`;
 }
 function runSearch(){
   const q = $('#q').value.trim();
-  const out = $('#results');
-  if (!q){ out.innerHTML = ''; return; }
-  if (!docs.size){ out.innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
+  if (!q){ if (index) showWelcome(); else $('#results').innerHTML = ''; return; }
+  if (!docs.size){ $('#results').innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
   const t0 = performance.now();
   ensureKeys();
   const opt = getOpts();
@@ -739,7 +903,6 @@ function runSearch(){
       }
     }
   });
-
   let ids = terms.length
     ? [...acc.keys()].filter(id => { const a = acc.get(id); return opt.mode === 'and' ? a.ts.every(v => v > 0) : a.ts.some(v => v > 0); })
     : [...docs.values()].filter(docOk).map(d => d.id);
@@ -771,7 +934,6 @@ function runSearch(){
     }
     ids = ids.filter(id => !bad.has(id));
   }
-
   const logCap = Math.log1p(40);
   lastResults = (terms.length || phrases.length) ? ids.map(id => {
     const a = acc.get(id) || { ts: [], hits: 0, pages: new Map(), hl: new Set(), nameS: 0 };
@@ -790,7 +952,10 @@ function runSearch(){
   let vh = '';
   if (termInfo.length){
     vh = '<div class="variants">' + termInfo.map(ti => {
-      if (!ti.cands.size) return `<div><b>${esc(ti.t)}</b>: <span class="chip none">nicht gefunden</span></div>`;
+      if (!ti.cands.size){
+        const alt = didYouMean(ti.t);
+        return `<div><span class="chip none">„${esc(ti.t)}“ nicht gefunden</span>${alt.length ? ` Meintest du: ${alt.map(w => `<button class="chip" data-replace="${esc(ti.t)}" data-with="${esc(display.get(w) || w)}">${esc(display.get(w) || w)}</button>`).join('')}?` : ''}</div>`;
+      }
       const vars = [...ti.cands].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).slice(0, 6);
       if (!vars.length) return '';
       const restN = ti.cands.size - (ti.cands.has(ti.t) ? 1 : 0) - vars.length;
@@ -798,7 +963,7 @@ function runSearch(){
     }).join('') + '</div>';
   }
   const ms = Math.round(performance.now() - t0);
-  out.innerHTML = vh + `<div class="summary"><b>${lastResults.length}</b> Dokument${lastResults.length === 1 ? '' : 'e'} gefunden (${ms} ms)${building ? ' – Index wird noch aufgebaut' : ''}</div><div id="list"></div>`;
+  $('#results').innerHTML = vh + `<div class="summary"><b>${lastResults.length}</b> Dokument${lastResults.length === 1 ? '' : 'e'} gefunden · ${ms} ms${building ? ' · Index wird noch aktualisiert' : ''}</div><div id="list"></div>`;
   shown = 0;
   renderMore();
 }
@@ -819,86 +984,269 @@ function snippet(text, hl){
   if (end < toks.length - 1) html += ' …';
   return html;
 }
-const fmtDate = ms => ms ? new Date(ms).toLocaleDateString('de-DE') : '';
-const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
-
 function renderMore(){
   const list = $('#list'); if (!list) return;
   const old = $('#moreBtn'); if (old) old.remove();
   const slice = lastResults.slice(shown, shown + 30);
-  for (const r of slice){
+  slice.forEach((r, k) => {
+    const ri = shown + k;
     const d = r.doc, a = r.a;
     const pagesSorted = [...a.pages].sort((x, y) => y[1] - x[1] || x[0] - y[0]);
     let tags = '';
-    if (a.nameS > 0) tags += '<span class="tag name">im Dateinamen</span>';
-    if (d.status === 'empty') tags += '<span class="tag empty">ohne Text</span>';
+    if (a.nameS > 0) tags += '<span class="tag name">im Titel</span>';
+    if (d.status === 'empty') tags += '<span class="tag empty">Scan ohne Text</span>';
     if (d.status === 'error') tags += '<span class="tag err">nicht lesbar</span>';
-    if (d.status === 'pending') tags += '<span class="tag pend">noch nicht eingelesen</span>';
+    if (d.status === 'pending') tags += '<span class="tag pend">wird eingelesen</span>';
     let snips = '';
     for (const [p] of pagesSorted.slice(0, 3)){
       const sn = snippet(d.pages[p] || '', a.hl);
-      if (sn) snips += `<div class="snip"><div class="pg"><button class="link" data-pdf="${esc(d.id)}" data-page="${p}">Seite ${p + 1} ↗</button></div>${sn}</div>`;
+      if (sn) snips += `<div class="snip" data-view="${ri}" data-page="${p}"><div class="pg">Seite ${p + 1}</div>${sn}</div>`;
     }
     const rest = pagesSorted.slice(3).map(x => x[0]).sort((x, y) => x - y);
-    const restHtml = rest.length ? `<div class="more-pages">Weitere Seiten: ${rest.slice(0, 30).map(p => `<button class="link" data-pdf="${esc(d.id)}" data-page="${p}">${p + 1}</button>`).join('')}${rest.length > 30 ? ' …' : ''}</div>` : '';
-    const el = document.createElement('div'); el.className = 'res';
+    const restHtml = rest.length ? `<div class="morePages">Weitere Seiten: ${rest.slice(0, 30).map(p => `<button class="link" data-view="${ri}" data-page="${p}">${p + 1}</button>`).join('')}${rest.length > 30 ? ' …' : ''}</div>` : '';
+    const folder = d.path.split('/').slice(0, -1).join(' › ');
+    const el = document.createElement('div');
+    el.className = 'res'; el.dataset.view = ri; el.dataset.page = pagesSorted.length ? pagesSorted[0][0] : 0;
     el.innerHTML = `
       <div class="res-head">
-        <div class="grow">
-          <div class="res-title">${esc(d.name)}${tags}</div>
-          <div class="res-path">${esc(d.path.split('/').slice(0, -1).join(' › '))}</div>
-          <div class="badges"><span>${(d.pages || []).length} Seiten</span>${a.pages.size ? `<span>Treffer auf ${a.pages.size} Seite${a.pages.size === 1 ? '' : 'n'}</span>` : ''}<span>${fmtSize(d.size)}</span><span>${fmtDate(d.mtime)}</span></div>
+        <div class="res-ico">PDF</div>
+        <div class="res-main">
+          <div class="res-title">${esc(d.name.replace(/\.pdf$/i, ''))}${tags}</div>
+          <div class="res-path">${esc(folder)}</div>
+          <div class="badges"><span>${(d.pages || []).length} S.</span>${a.pages.size ? `<span>Treffer auf ${a.pages.size} Seite${a.pages.size === 1 ? '' : 'n'}</span>` : ''}<span>${fmtDate(d.mtime)}</span><span>${fmtSize(d.size)}</span></div>
         </div>
-        <div class="score">${r.score}%<div class="bar"><div style="width:${r.score}%"></div></div></div>
-      </div>
-      <div class="actions">
-        <a class="link" href="${esc(d.webUrl)}" target="_blank" rel="noopener">In OneDrive öffnen ↗</a>
-        <button class="link" data-pdf="${esc(d.id)}" data-page="${pagesSorted.length ? pagesSorted[0][0] : -1}">PDF direkt öffnen${pagesSorted.length ? ' (S. ' + (pagesSorted[0][0] + 1) + ')' : ''}</button>
-      </div>${snips}${restHtml}`;
+        <div class="score">${r.score}%<div class="meter"><div style="width:${r.score}%"></div></div></div>
+      </div>${snips}${restHtml}
+      <div class="res-actions">
+        <button class="primary" data-view="${ri}" data-page="${pagesSorted.length ? pagesSorted[0][0] : 0}">Ansehen${pagesSorted.length ? ' · S. ' + (pagesSorted[0][0] + 1) : ''}</button>
+        <a class="link" href="${esc(d.webUrl)}" target="_blank" rel="noopener" data-nolink>In OneDrive ↗</a>
+      </div>`;
     list.appendChild(el);
-  }
+  });
   shown += slice.length;
   if (shown < lastResults.length){
     const b = document.createElement('button'); b.id = 'moreBtn';
     b.textContent = `Weitere ${Math.min(30, lastResults.length - shown)} anzeigen`;
-    b.style.cssText = 'display:block;margin:10px auto'; b.onclick = renderMore; list.after(b);
+    b.style.cssText = 'display:block;margin:12px auto'; b.onclick = renderMore; list.after(b);
   }
-  if (!lastResults.length) list.innerHTML = '<div class="empty">Keine Treffer. Tipp: Unschärfe erhöhen, „ODER“ wählen oder „Klangähnlich“ aktivieren.</div>';
+  if (!lastResults.length) list.innerHTML = '<div class="empty">Keine Treffer.<br>Tipp: „Großzügig“ wählen, unter Filter „ODER“ einstellen oder weniger Begriffe verwenden.</div>';
 }
-
-/* PDF direkt öffnen (herunterladen und im Browser-Viewer anzeigen) */
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-pdf]'); if (!b) return;
-  const d = docs.get(b.dataset.pdf); if (!d) return;
-  const page = +b.dataset.page;
-  const win = window.open('', '_blank');
-  if (win) win.document.write('<p style="font:16px system-ui;padding:20px">PDF wird geladen …</p>');
-  try {
-    const buf = await downloadItem(d.id);
-    const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })) + (page >= 0 ? '#page=' + (page + 1) : '');
-    if (win) win.location.href = url; else location.href = url;
-  } catch (err){
-    if (win) win.close();
-    if (!(err instanceof NeedLogin)) alert('PDF konnte nicht geladen werden: ' + err.message);
+document.addEventListener('click', e => {
+  const rep = e.target.closest('[data-replace]');
+  if (rep){
+    const q = $('#q').value, t = rep.dataset.replace;
+    const tok = [...q.matchAll(WORD_RE)].find(m => norm(m[0]) === t);
+    $('#q').value = tok ? q.slice(0, tok.index) + rep.dataset.with + q.slice(tok.index + tok[0].length) : q + ' ' + rep.dataset.with;
+    runSearch(); return;
+  }
+  if (e.target.closest('[data-nolink]')) return;
+  const v = e.target.closest('[data-view]');
+  if (v){
+    const r = lastResults[+v.dataset.view]; if (!r) return;
+    const hits = [...r.a.pages.keys()].sort((x, y) => x - y);
+    openViewer(r.doc, +v.dataset.page || 0, hits, r.a.hl);
   }
 });
 
-/* ---------- Statistik & Ordnerfilter ---------- */
-function updateStats(){
-  if (!index){ $('#stats').innerHTML = ''; $('#folderLine').textContent = ''; $('#issues').innerHTML = ''; return; }
-  const all = index.docs;
-  const pages = all.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
-  const empty = all.filter(d => d.status === 'empty'), errs = all.filter(d => d.status === 'error'), pend = all.filter(d => d.status === 'pending');
-  $('#folderLine').innerHTML = `Ordner: <b>📁 ${esc(index.folder.name)}</b> · Stand ${new Date(index.built).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
-  $('#stats').innerHTML = `<span><b>${all.length}</b> PDFs</span><span><b>${pages.toLocaleString('de')}</b> Seiten</span>` +
-    (pend.length ? `<span><b>${pend.length}</b> noch offen</span>` : '') +
-    (empty.length ? `<span style="color:var(--warn)"><b>${empty.length}</b> ohne Text</span>` : '') +
-    (errs.length ? `<span style="color:var(--err)"><b>${errs.length}</b> nicht lesbar</span>` : '');
-  let h = '';
-  if (empty.length) h += `<details class="issues"><summary>PDFs ohne Textebene (Scans – nur über den Dateinamen auffindbar)</summary><ul>${empty.map(d => `<li>${esc(d.path)}</li>`).join('')}</ul></details>`;
-  if (errs.length) h += `<details class="issues"><summary>Nicht lesbare PDFs</summary><ul>${errs.map(d => `<li>${esc(d.path)} – ${esc(d.error || '')}</li>`).join('')}</ul></details>`;
-  $('#issues').innerHTML = h;
+/* ==========================================================================
+   PDF-Vorschau mit markierten Fundstellen
+   ========================================================================== */
+const V = { doc: null, pdf: null, page: 1, hits: [], hl: new Set(), zoom: 1, busy: false, again: false, token: 0 };
+const pdfCache = new Map();
+function getPdf(d){
+  if (pdfCache.has(d.id)){ const p = pdfCache.get(d.id); pdfCache.delete(d.id); pdfCache.set(d.id, p); return p; }
+  let task = null;
+  const p = downloadItem(d.id).then(buf => { task = pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }); return task.promise; });
+  p.release = () => { if (task) task.destroy(); };
+  pdfCache.set(d.id, p);
+  p.catch(() => pdfCache.delete(d.id));
+  while (pdfCache.size > 3){
+    const k = pdfCache.keys().next().value, old = pdfCache.get(k);
+    pdfCache.delete(k); old.then(() => old.release()).catch(() => {});
+  }
+  return p;
 }
+async function openViewer(d, page0, hits, hl){
+  if (!window.pdfjsLib){ window.open(d.webUrl, '_blank'); return; }
+  const token = ++V.token;
+  Object.assign(V, { doc: d, pdf: null, page: page0 + 1, hits, hl, zoom: 1 });
+  $('#vwTitle').textContent = d.name;
+  $('#vwOneDrive').href = d.webUrl;
+  $('#vwSpinText').textContent = 'PDF wird geladen …';
+  show('#vwSpin'); $('#vwCanvas').style.visibility = 'hidden';
+  show('#viewer'); document.body.style.overflow = 'hidden';
+  history.pushState({ viewer: true }, '');
+  updateViewerBar();
+  try {
+    const pdf = await getPdf(d);
+    if (token !== V.token) return;
+    V.pdf = pdf;
+    V.page = Math.min(Math.max(1, V.page), pdf.numPages);
+    await renderPage();
+  } catch (e){
+    if (token !== V.token) return;
+    $('#vwSpinText').textContent = e instanceof NeedLogin ? 'Bitte zuerst anmelden.' : 'PDF konnte nicht geladen werden: ' + e.message;
+    $('#vwSpin').querySelector('.spinner').classList.add('hidden');
+  }
+}
+function closeViewer(fromHistory){
+  if ($('#viewer').classList.contains('hidden')) return;
+  V.token++;
+  show('#viewer', false); document.body.style.overflow = '';
+  const c = $('#vwCanvas'); c.width = c.height = 0;
+  $('#vwSpin').querySelector('.spinner').classList.remove('hidden');
+  if (!fromHistory && history.state && history.state.viewer) history.back();
+}
+window.addEventListener('popstate', () => closeViewer(true));
+
+async function renderPage(){
+  if (!V.pdf) return;
+  if (V.busy){ V.again = true; return; }
+  V.busy = true;
+  const token = V.token;
+  try {
+    const page = await V.pdf.getPage(V.page);
+    const body = $('#vwBody');
+    const base = page.getViewport({ scale: 1 });
+    const fit = Math.min((body.clientWidth - 16) / base.width, 3);
+    const scale = fit * V.zoom;
+    const vp = page.getViewport({ scale });
+    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const maxPx = 12e6, px = vp.width * vp.height * dpr * dpr;
+    if (px > maxPx) dpr *= Math.sqrt(maxPx / px);
+    const canvas = $('#vwCanvas'), ctx = canvas.getContext('2d');
+    canvas.width = Math.floor(vp.width * dpr); canvas.height = Math.floor(vp.height * dpr);
+    canvas.style.width = Math.floor(vp.width) + 'px'; canvas.style.height = Math.floor(vp.height) + 'px';
+    await page.render({ canvasContext: ctx, viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+    if (token !== V.token) return;
+    // Fundstellen markieren
+    const tc = await page.getTextContent();
+    let firstY = null;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgba(255, 210, 0, 0.6)';
+    for (const it of tc.items){
+      if (!it.str) continue;
+      const hitToks = [...it.str.matchAll(WORD_RE)].filter(t => V.hl.has(norm(t[0])));
+      if (!hitToks.length) continue;
+      const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+      const fh = Math.hypot(tx[2], tx[3]);
+      const w = it.width * scale, len = it.str.length || 1;
+      for (const t of hitToks){
+        const x = tx[4] + w * (t.index / len), ww = w * (t[0].length / len), y = tx[5] - fh * 0.9;
+        ctx.fillRect(x - 1.5, y, ww + 3, fh * 1.15);
+        if (firstY === null || y < firstY) firstY = y;
+      }
+    }
+    ctx.restore();
+    page.cleanup();
+    hideSpin();
+    body.scrollTop = firstY !== null ? Math.max(0, canvas.offsetTop + firstY - body.clientHeight / 3) : 0;
+    if (V.zoom > 1) body.scrollLeft = Math.max(0, (canvas.offsetWidth - body.clientWidth) / 2);
+    updateViewerBar();
+  } catch (e){
+    if (token === V.token){ $('#vwSpinText').textContent = 'Seite konnte nicht angezeigt werden.'; show('#vwSpin'); }
+  } finally {
+    V.busy = false;
+    if (V.again){ V.again = false; renderPage(); }
+  }
+}
+function hideSpin(){ show('#vwSpin', false); $('#vwCanvas').style.visibility = 'visible'; }
+function updateViewerBar(){
+  const n = V.pdf ? V.pdf.numPages : '…';
+  $('#vwPage').textContent = `S. ${V.page}/${n}`;
+  $('#vwPrev').disabled = !V.pdf || V.page <= 1;
+  $('#vwNext').disabled = !V.pdf || V.page >= V.pdf.numPages;
+  const hits = V.hits;
+  show('#vwHitGrp', hits.length > 0);
+  if (hits.length){
+    const cur = hits.indexOf(V.page - 1);
+    $('#vwHit').textContent = cur >= 0 ? `Fund ${cur + 1}/${hits.length}` : `${hits.length} Funde`;
+    $('#vwHitPrev').disabled = !hits.some(p => p < V.page - 1);
+    $('#vwHitNext').disabled = !hits.some(p => p > V.page - 1);
+  }
+  $('#vwZoomOut').disabled = V.zoom <= 0.6;
+  $('#vwZoomIn').disabled = V.zoom >= 4;
+}
+function goPage(p){ if (!V.pdf) return; p = Math.min(Math.max(1, p), V.pdf.numPages); if (p !== V.page){ V.page = p; renderPage(); } }
+$('#vwClose').onclick = () => closeViewer(false);
+$('#vwPrev').onclick = () => goPage(V.page - 1);
+$('#vwNext').onclick = () => goPage(V.page + 1);
+$('#vwHitPrev').onclick = () => { const p = V.hits.filter(x => x < V.page - 1).pop(); if (p !== undefined) goPage(p + 1); };
+$('#vwHitNext').onclick = () => { const p = V.hits.find(x => x > V.page - 1); if (p !== undefined) goPage(p + 1); };
+$('#vwZoomIn').onclick = () => { V.zoom = Math.min(4, V.zoom * 1.4); renderPage(); };
+$('#vwZoomOut').onclick = () => { V.zoom = Math.max(0.6, V.zoom / 1.4); renderPage(); };
+(() => {   // Wischen zum Blättern (bei normaler Größe)
+  let sx = 0, sy = 0, tracking = false;
+  const b = $('#vwBody');
+  b.addEventListener('touchstart', e => { if (e.touches.length !== 1 || V.zoom > 1.01) { tracking = false; return; } tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  b.addEventListener('touchend', e => {
+    if (!tracking) return; tracking = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 50) goPage(V.page + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+})();
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (!$('#viewer').classList.contains('hidden')) renderPage(); }, 250); });
+
+/* ==========================================================================
+   Suchvorschläge beim Tippen
+   ========================================================================== */
+let suggItems = [], suggActive = -1;
+function currentToken(){
+  const el = $('#q'), pos = el.selectionStart ?? el.value.length;
+  const before = el.value.slice(0, pos);
+  const m = before.match(/[\p{L}\p{N}]+$/u);
+  if (!m) return null;
+  const after = el.value.slice(pos).match(/^[\p{L}\p{N}]*/u)[0];
+  return { start: pos - m[0].length, end: pos + after.length, text: m[0] + after };
+}
+function suggest(prefix){
+  ensureKeys();
+  let lo = 0, hi = sortedKeys.length;
+  while (lo < hi){ const mid = (lo + hi) >> 1; if (sortedKeys[mid] < prefix) lo = mid + 1; else hi = mid; }
+  const out = [];
+  for (let i = lo; i < sortedKeys.length && sortedKeys[i].startsWith(prefix) && out.length < 500; i++){
+    const w = sortedKeys[i];
+    if (w.length < 3 || w === prefix || /^\d+$/.test(w)) continue;
+    out.push([w, vocab.get(w).size]);
+  }
+  out.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length);
+  return out.slice(0, 7);
+}
+function updateSuggestions(){
+  const box = $('#sugg');
+  const tok = currentToken();
+  if (!tok || tok.text.length < 2 || !docs.size){ hideSugg(); return; }
+  suggItems = suggest(norm(tok.text));
+  suggActive = -1;
+  if (!suggItems.length){ hideSugg(); return; }
+  box.innerHTML = suggItems.map(([w, n], i) => `<div data-si="${i}" role="option"><span>${esc(display.get(w) || w)}</span><small>in ${n} PDF${n === 1 ? '' : 's'}</small></div>`).join('');
+  show('#sugg');
+}
+function hideSugg(){ show('#sugg', false); suggItems = []; suggActive = -1; }
+function applySuggestion(i){
+  const item = suggItems[i]; if (!item) return;
+  const tok = currentToken(); const el = $('#q');
+  const word = display.get(item[0]) || item[0];
+  if (tok){ el.value = el.value.slice(0, tok.start) + word + ' ' + el.value.slice(tok.end).replace(/^\s+/, ''); const pos = tok.start + word.length + 1; el.setSelectionRange(pos, pos); }
+  hideSugg(); runSearch();
+}
+$('#sugg').addEventListener('pointerdown', e => { const d = e.target.closest('[data-si]'); if (d){ e.preventDefault(); applySuggestion(+d.dataset.si); } });
+$('#q').addEventListener('keydown', e => {
+  if ($('#sugg').classList.contains('hidden')){ if (e.key === 'Enter'){ e.preventDefault(); runSearch(); if (matchMedia('(pointer:coarse)').matches) $('#q').blur(); } return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    suggActive = (suggActive + (e.key === 'ArrowDown' ? 1 : -1) + suggItems.length) % suggItems.length;
+    [...$('#sugg').children].forEach((c, i) => c.classList.toggle('active', i === suggActive));
+  } else if (e.key === 'Enter'){
+    e.preventDefault();
+    if (suggActive >= 0) applySuggestion(suggActive); else { hideSugg(); runSearch(); if (matchMedia('(pointer:coarse)').matches) $('#q').blur(); }
+  } else if (e.key === 'Escape') hideSugg();
+});
+$('#q').addEventListener('blur', () => setTimeout(hideSugg, 150));
+
+/* ---------- Ordnerfilter ---------- */
 function updateDirSelect(){
   const sel = $('#dir'), cur = sel.value, dirs = new Set();
   for (const d of docs.values()){
@@ -915,14 +1263,52 @@ function updateDirSelect(){
 let refreshTimer;
 function liveRefresh(now){
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => { if ($('#q').value.trim()) runSearch(); }, now ? 0 : 500);
+  refreshTimer = setTimeout(() => { if ($('#q').value.trim() || !$('#results').innerHTML || $('.welcome')) runSearch(); }, now ? 0 : 500);
 }
+
+/* ==========================================================================
+   Menü (Index, Konto)
+   ========================================================================== */
+let accountName = '';
+function openSheet(id){ show('#' + id); }
+document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) show('#' + c.dataset.close, false); });
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) show('#' + m.id, false); }));
+function renderMenu(){
+  let h = '';
+  if (accountName) h += `<div class="kv">Angemeldet als <b>${esc(accountName)}</b></div>`;
+  if (index){
+    const all = index.docs;
+    const pages = all.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
+    const empty = all.filter(d => d.status === 'empty'), errs = all.filter(d => d.status === 'error'), pend = all.filter(d => d.status === 'pending');
+    h += `<div class="kv">Ordner: <b>📁 ${esc(index.folder.name)}</b></div>
+          <div class="kv"><b>${all.length}</b> PDFs · <b>${pages.toLocaleString('de')}</b> Seiten · Stand ${fmtDateTime(index.built)}</div>`;
+    if (pend.length) h += `<div class="kv" style="color:var(--muted)">${pend.length} noch nicht eingelesen</div>`;
+    if (empty.length) h += `<details class="issues"><summary>${empty.length} PDFs ohne Textebene (Scans – nur über den Dateinamen auffindbar)</summary><ul>${empty.map(d => `<li>${esc(d.path)}</li>`).join('')}</ul></details>`;
+    if (errs.length) h += `<details class="issues"><summary>${errs.length} nicht lesbare PDFs</summary><ul>${errs.map(d => `<li>${esc(d.path)} – ${esc(d.error || '')}</li>`).join('')}</ul></details>`;
+  } else h += `<div class="kv">Noch kein Index vorhanden.</div>`;
+  h += `<div class="mrow">
+      <button class="primary" id="mUpdate" ${building ? 'disabled' : ''}>${index ? 'Index jetzt aktualisieren' : 'Ordner wählen und Index aufbauen'}</button>
+      ${index ? `<button id="mFolder" ${building ? 'disabled' : ''}>Anderen Ordner wählen</button>` : ''}
+      ${getTok() ? '<button id="mLogout">Abmelden</button>' : ''}
+      <button id="mReset">Auf diesem Gerät zurücksetzen</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">Neue oder geänderte PDFs werden beim Öffnen der App automatisch erkannt (höchstens alle ${CONFIG.autoCheckMinutes} Minuten).</p>`;
+  $('#menuBody').innerHTML = h;
+  $('#mUpdate').onclick = () => { show('#menuModal', false); if (index) buildIndex(index.folder); else openFolderPicker(); };
+  if ($('#mFolder')) $('#mFolder').onclick = () => { show('#menuModal', false); openFolderPicker(); };
+  if ($('#mLogout')) $('#mLogout').onclick = logout;
+  $('#mReset').onclick = async () => {
+    if (!confirm('Anmeldung und lokal gespeicherten Index auf diesem Gerät löschen? (Der Index in OneDrive bleibt erhalten.)')) return;
+    LS.del('tok'); LS.del('pkce'); LS.del('lastCheck'); LS.del('clientId'); await Store.del('index'); location.href = redirectUri();
+  };
+}
+$('#menuBtn').onclick = () => { renderMenu(); openSheet('menuModal'); };
 
 /* ---------- Ordnerauswahl ---------- */
 let pickStack = [];
 async function openFolderPicker(){
   pickStack = [{ id: 'root', name: 'OneDrive' }];
-  show('#modal');
+  openSheet('folderModal');
   await renderPicker();
 }
 async function renderPicker(){
@@ -930,15 +1316,15 @@ async function renderPicker(){
   $('#crumbs').innerHTML = pickStack.map((f, i) => i < pickStack.length - 1
     ? `<button class="link" data-crumb="${i}">${esc(f.name)}</button> › ` : `<b>${esc(f.name)}</b>`).join('');
   $('#modalChoose').disabled = cur.id === 'root';
-  $('#flist').innerHTML = '<div class="muted" style="padding:14px 16px">Lade …</div>';
+  $('#flist').innerHTML = '<div style="padding:16px 18px;display:flex;gap:10px;align-items:center;color:var(--muted)"><span class="spinner"></span> Lade …</div>';
   try {
     const items = (await listChildren(cur.id, 'id,name,folder')).filter(i => i.folder)
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
     $('#flist').innerHTML = items.length
-      ? items.map(i => `<button data-fid="${esc(i.id)}" data-fname="${esc(i.name)}">📁 ${esc(i.name)} <span class="muted">${i.folder.childCount != null ? '(' + i.folder.childCount + ')' : ''}</span></button>`).join('')
-      : '<div class="muted" style="padding:14px 16px">Keine Unterordner.</div>';
+      ? items.map(i => `<button data-fid="${esc(i.id)}" data-fname="${esc(i.name)}">📁 ${esc(i.name)} <span style="color:var(--muted);font-size:13px">${i.folder.childCount != null ? '(' + i.folder.childCount + ')' : ''}</span></button>`).join('')
+      : '<div style="padding:16px 18px;color:var(--muted)">Keine Unterordner.</div>';
   } catch (e){
-    $('#flist').innerHTML = `<div class="muted" style="padding:14px 16px">Fehler: ${esc(e.message)}</div>`;
+    $('#flist').innerHTML = `<div style="padding:16px 18px;color:var(--muted)">Fehler: ${esc(e.message)}</div>`;
   }
 }
 $('#flist').addEventListener('click', e => {
@@ -949,74 +1335,70 @@ $('#crumbs').addEventListener('click', e => {
   const b = e.target.closest('[data-crumb]'); if (!b) return;
   pickStack = pickStack.slice(0, +b.dataset.crumb + 1); renderPicker();
 });
-$('#modalCancel').onclick = () => show('#modal', false);
 $('#modalChoose').onclick = () => {
   const cur = pickStack[pickStack.length - 1];
   if (index && index.folder.id !== cur.id && !confirm(`Der bestehende Index für „${index.folder.name}“ wird durch einen neuen für „${cur.name}“ ersetzt. Fortfahren?`)) return;
-  show('#modal', false);
-  buildIndex({ id: cur.id, name: cur.name }, false);
+  show('#folderModal', false);
+  buildIndex({ id: cur.id, name: cur.name });
 };
 
 /* ---------- Bedienelemente ---------- */
 let typeTimer;
-$('#q').addEventListener('input', () => { clearTimeout(typeTimer); typeTimer = setTimeout(runSearch, 250); });
-$('#form').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); runSearch(); });
-$('#fuzz').addEventListener('input', () => { $('#fuzzLbl').textContent = FUZZ_LABELS[+$('#fuzz').value]; runSearch(); });
+$('#q').addEventListener('input', () => { updateSuggestions(); clearTimeout(typeTimer); typeTimer = setTimeout(runSearch, 250); });
+function renderFuzz(){ document.querySelectorAll('#fuzzSeg button').forEach(b => b.classList.toggle('on', +b.dataset.level === fuzzLevel)); }
+$('#fuzzSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-level]'); if (!b) return;
+  fuzzLevel = +b.dataset.level; LS.set('fuzz', String(fuzzLevel)); renderFuzz(); runSearch();
+});
+$('#optBtn').onclick = () => { const on = $('#optsCard').classList.contains('hidden'); show('#optsCard', on); $('#optBtn').textContent = on ? 'Filter ▴' : 'Filter ▾'; };
 ['#mode', '#scope', '#dir', '#sort', '#partial', '#phon'].forEach(s => $(s).addEventListener('change', runSearch));
-$('#updateBtn').onclick = () => { if (index) buildIndex(index.folder, false); else openFolderPicker(); };
-$('#folderBtn').onclick = openFolderPicker;
-$('#cancelBtn').onclick = () => { cancelBuild = true; setStatus('Breche ab …'); };
 $('#loginBtn').onclick = login;
 $('#saveClientId').onclick = () => {
   const v = $('#clientIdInput').value.trim();
   if (!/^[0-9a-f-]{36}$/i.test(v)){ alert('Das sieht nicht wie eine Client-ID aus (Format: 8-4-4-4-12 Zeichen).'); return; }
   LS.set('clientId', v); location.reload();
 };
-$('#resetBtn').onclick = async () => {
-  if (!confirm('Client-ID, Anmeldung und lokal gespeicherten Index auf diesem Gerät löschen? (Der Index in OneDrive bleibt erhalten.)')) return;
-  LS.del('clientId'); LS.del('tok'); LS.del('pkce'); await Store.del('index'); location.href = redirectUri();
-};
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== $('#q') && !$('#searchCard').classList.contains('hidden')){ e.preventDefault(); $('#q').focus(); }
+  if (!$('#viewer').classList.contains('hidden')){
+    if (e.key === 'Escape') closeViewer(false);
+    else if (e.key === 'ArrowRight') goPage(V.page + 1);
+    else if (e.key === 'ArrowLeft') goPage(V.page - 1);
+    return;
+  }
+  if (e.key === '/' && document.activeElement !== $('#q')){ e.preventDefault(); $('#q').focus(); }
+  if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
 });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeAutoUpdate(); });
 
-function showLoginNeeded(){
-  show('#loginCard');
-  $('#acct').innerHTML = '';
-}
-function showAccount(name){
-  $('#acct').innerHTML = `${name ? esc(name) + '<br>' : ''}<button class="link" id="logoutBtn" style="font-size:13px">Abmelden</button>`;
-  $('#logoutBtn').onclick = logout;
-}
+function showLoginNeeded(){ show('#loginCard'); }
 
 /* ---------- Start ---------- */
 (async function start(){
-  if (!window.isSecureContext || !window.crypto || !crypto.subtle){
-    banner('Diese Seite muss über <b>https://</b> aufgerufen werden (z. B. GitHub Pages), sonst ist keine Anmeldung möglich.', 'err');
-  }
-  if (!window.pdfjsLib) banner('Die PDF-Bibliothek fehlt: Bitte <code>pdf.min.js</code> und <code>pdf.worker.min.js</code> neben <code>index.html</code> ins Repository legen. Suchen im vorhandenen Index ist möglich, Einlesen nicht.', 'warn');
+  renderFuzz();
+  if (!window.isSecureContext || !window.crypto || !crypto.subtle)
+    banner('Diese Seite muss über <b>https://</b> aufgerufen werden, sonst ist keine Anmeldung möglich.', 'err');
+  if (!window.pdfjsLib)
+    banner('Die PDF-Bibliothek fehlt: Bitte <code>pdf.min.js</code> und <code>pdf.worker.min.js</code> neben <code>index.html</code> ins Repository legen.', 'warn');
 
-  if (!clientId()){
-    $('#redirShow').textContent = redirectUri();
-    show('#setupCard');
-    return;
-  }
+  if (!clientId()){ $('#redirShow').textContent = redirectUri(); show('#setupCard'); return; }
   try { await handleRedirect(); } catch (e){ banner('Anmeldung fehlgeschlagen: ' + esc(e.message), 'err'); }
 
-  // Lokal gespeicherten Index sofort laden (schnell, auch offline)
   const cached = await Store.get('index');
-  if (cached && cached.idx){ show('#indexCard'); show('#searchCard'); setIndex(cached.idx); }
+  if (cached && cached.idx) setIndex(cached.idx);
+  else showSkeleton();
 
-  const tok = await getToken();
-  if (!tok){ showLoginNeeded(); return; }
+  if (!(await getToken())){ showLoginNeeded(); if (!cached) $('#results').innerHTML = ''; renderPill(); return; }
 
-  show('#loginCard', false); show('#indexCard'); show('#searchCard');
   try {
     const drive = await graphJson('/me/drive?$select=owner');
-    showAccount(drive.owner && drive.owner.user && drive.owner.user.displayName);
+    accountName = (drive.owner && drive.owner.user && drive.owner.user.displayName) || '';
     await syncFromCloud();
+    if (!$('#q').value.trim()) runSearch();
+    maybeAutoUpdate();
   } catch (e){
+    setActivity(null);
     if (!(e instanceof NeedLogin)) banner('OneDrive konnte nicht erreicht werden: ' + esc(e.message) + (cached ? ' – du suchst im zuletzt gespeicherten Index.' : ''), 'warn');
+    if (!cached) $('#results').innerHTML = '';
   }
 })();
 </script>
