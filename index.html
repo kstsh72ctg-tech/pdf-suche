@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-title" content="PDF-Suche">
 <meta name="theme-color" content="#2f5bea">
 <title>PDF-Suche · OneDrive</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RZGGbCX5MXMDBTwuH8A6f3THwUnE5TCtqYAvaCoeQIE='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GXewNOCCEg8wgjJiSxJ5jvFWkQ1YEWFoy3JMKIwWmf0='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script src="pdf.min.js"></script>
 <style>
   :root{
@@ -189,14 +189,13 @@
 "use strict";
 /* ==========================================================================
    Konfiguration
-   Die Client-ID bitte NICHT hier eintragen, sondern beim ersten Aufruf der
-   Seite eingeben (sie wird im Browser gespeichert). Jede Änderung an diesem
+   Die Client-ID ist fest eingetragen. Jede Änderung an diesem
    Skript verändert seine Prüfsumme; dann muss der 'sha256-…'-Wert in der
    Content-Security-Policy oben angepasst werden, sonst blockiert der Browser
    das Skript.
    ========================================================================== */
 const CONFIG = {
-  clientId: '',
+  clientId: 'a0d9c3c1-d199-4cbc-8490-70a862c7db6d',   // App-Registrierung „PDF-Suche“
   authority: 'https://login.microsoftonline.com/consumers/oauth2/v2.0',   // private Microsoft-Konten
   scopes: 'Files.Read Files.ReadWrite.AppFolder offline_access',
   indexFile: 'pdf-suche-index.json.gz'
