@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zAL4Zj0Sd3FwkrX8ffD7K7RaVKCqdrpYLsJg5b3SuZo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bG2Wk4k4N6flIjDV5xpB0e2JA70ndVx5KttVAn8CcLg='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dr. Martina · Medizinische Recherche</title>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0f766e">
@@ -165,6 +165,38 @@
   .vw-bar button{min-width:40px;padding:0 8px;font-size:16px}
   .vw-bar span{font-size:13px;color:var(--muted);min-width:46px;text-align:center;white-space:nowrap}
   .vw-bar .hitgrp span{color:var(--accent-text);font-weight:600}
+
+  /* ===== Übersichtlichere Suchmaske ===== */
+  .optBtn{display:inline-flex;align-items:center;gap:2px}
+  .optBtn .cnt{display:inline-flex;min-width:19px;height:19px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:700;align-items:center;justify-content:center;padding:0 5px;margin-left:6px}
+  .activeFilters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .fchip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px 3px 12px;border-radius:16px;background:var(--accent-soft);color:var(--accent-text);border:none;font-size:13px;font-weight:600}
+  .fchip span{font-size:12px;opacity:.75}
+  .resbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px;font-size:14px;color:var(--muted)}
+  .resbar label{display:flex;align-items:center;gap:6px;font-size:13px}
+  .resbar select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .variants{font-size:13px;margin:0 0 8px;line-height:1.9}
+  .variants .lbl{color:var(--muted);margin-right:4px}
+  .res{padding:12px 14px}
+  .res-head{gap:12px}
+  .thumb{width:46px;height:62px;border-radius:6px;flex:none;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative}
+  .thumb img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .thumb .res-ico{width:100%;height:100%;border-radius:0;padding-bottom:8px}
+  .res-title{font-size:15.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .res-meta{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+  .res-meta a{color:var(--accent-text);text-decoration:none;font-weight:600}
+  .rel{width:36px;height:5px;background:var(--line);border-radius:3px;overflow:hidden;flex:none;margin-top:8px}
+  .rel>div{height:100%;background:var(--accent)}
+  .snip{margin-top:9px;padding:8px 11px;font-size:14px}
+  .morePages{margin-top:7px}
+  .morePages button{background:var(--card-2);border:1px solid var(--line);border-radius:12px;min-height:26px;padding:1px 9px;margin:2px 4px 2px 0;color:var(--accent-text);font-size:12.5px;font-weight:600}
+  /* ===== Vorschau der ersten Seite (Maus) ===== */
+  .hoverPrev{position:fixed;z-index:15;top:0;left:0;width:280px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 44px rgba(0,0,0,.24);padding:10px;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s}
+  .hoverPrev.on{opacity:1;visibility:visible;transform:none}
+  .hoverPrev .hp-t{font-size:13px;font-weight:600;margin:0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hoverPrev .hp-img{width:100%;aspect-ratio:1/1.414;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line);color:#667;font-size:13px}
+  .hoverPrev .hp-img img{width:100%;height:100%;object-fit:contain;display:block}
+  .hoverPrev .hp-f{font-size:12px;color:var(--muted);margin:6px 2px 0}
 </style>
 </head>
 <body>
@@ -189,8 +221,9 @@
         <button data-level="2" class="on">Normal</button>
         <button data-level="3">Großzügig</button>
       </div>
-      <button class="optBtn" id="optBtn">Filter ▾</button>
+      <button class="optBtn" id="optBtn" aria-expanded="false">Filter<span class="cnt hidden" id="fcnt"></span><span id="optArrow">&nbsp;▾</span></button>
     </div>
+    <div class="activeFilters hidden" id="activeFilters"></div>
     <div class="pill" id="pill"></div>
     <div class="bar hidden" id="progress"><div></div></div>
   </div>
@@ -226,17 +259,27 @@
       <label>Ordner
         <select id="dir"><option value="">Alle Ordner</option></select>
       </label>
-      <label>Sortierung
-        <select id="sort"><option value="score">Relevanz</option><option value="date">Neueste zuerst</option><option value="name">Dateiname A–Z</option></select>
-      </label>
       <label class="check"><input type="checkbox" id="partial" checked> Wortteile finden („insuffizienz“ in „Niereninsuffizienz“)</label>
       <label class="check"><input type="checkbox" id="phon"> Klangähnlich (z. B. bei Eigennamen)</label>
     </div>
-    <div class="help"><code>"genaue Phrase"</code> muss wörtlich vorkommen · <code>-wort</code> schließt Dokumente aus · Groß-/Kleinschreibung und Umlaute sind egal.</div>
   </div>
 
+  <div id="variants"></div>
+  <div class="resbar hidden" id="resbar">
+    <span id="rescount"></span>
+    <label>Sortieren
+      <select id="sort"><option value="score">Relevanz</option><option value="date">Neueste</option><option value="name">A–Z</option></select>
+    </label>
+  </div>
   <div id="results"></div>
 </main>
+
+<!-- Vorschau der ersten Seite beim Drüberfahren (Maus) -->
+<div class="hoverPrev" id="hoverPrev" aria-hidden="true">
+  <div class="hp-t" id="hpTitle"></div>
+  <div class="hp-img" id="hpImg"></div>
+  <div class="hp-f">Seite 1 · Klicken öffnet die Fundstelle</div>
+</div>
 
 <!-- Menü -->
 <div class="modal hidden" id="menuModal">
@@ -857,8 +900,10 @@ function getOpts(){
   return { level: fuzzLevel, mode: $('#mode').value, scope: $('#scope').value, dir: $('#dir').value,
            partial: $('#partial').checked, phon: $('#phon').checked, sort: $('#sort').value };
 }
-function showSkeleton(){ $('#results').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; }
+function clearResultHead(){ $('#variants').innerHTML = ''; show('#resbar', false); }
+function showSkeleton(){ clearResultHead(); $('#results').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; }
 function showWelcome(){
+  clearResultHead();
   const n = index ? index.docs.length : 0;
   $('#results').innerHTML = `<div class="card welcome">
     <h3>Was möchtest du nachschlagen?</h3>
@@ -872,8 +917,9 @@ function showWelcome(){
 }
 function runSearch(){
   const q = $('#q').value.trim();
-  if (!q){ if (index) showWelcome(); else $('#results').innerHTML = ''; return; }
-  if (!docs.size){ $('#results').innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
+  hidePreview();
+  if (!q){ if (index) showWelcome(); else { clearResultHead(); $('#results').innerHTML = ''; } return; }
+  if (!docs.size){ clearResultHead(); $('#results').innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
   const t0 = performance.now();
   ensureKeys();
   const opt = getOpts();
@@ -949,21 +995,23 @@ function runSearch(){
     s === 'date' ? y.doc.mtime - x.doc.mtime :
     (y.score - x.score) || x.doc.name.localeCompare(y.doc.name, 'de'));
 
+  // Kompakte Zeile: welche Schreibvarianten wurden mitgesucht? / nicht gefunden + Vorschlag
   let vh = '';
-  if (termInfo.length){
-    vh = '<div class="variants">' + termInfo.map(ti => {
-      if (!ti.cands.size){
-        const alt = didYouMean(ti.t);
-        return `<div><span class="chip none">„${esc(ti.t)}“ nicht gefunden</span>${alt.length ? ` Meintest du: ${alt.map(w => `<button class="chip" data-replace="${esc(ti.t)}" data-with="${esc(display.get(w) || w)}">${esc(display.get(w) || w)}</button>`).join('')}?` : ''}</div>`;
-      }
-      const vars = [...ti.cands].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      if (!vars.length) return '';
-      const restN = ti.cands.size - (ti.cands.has(ti.t) ? 1 : 0) - vars.length;
-      return `<div><b>${esc(ti.t)}</b> berücksichtigt auch: ${vars.map(([w]) => `<span class="chip">${esc(display.get(w) || w)}</span>`).join('')}${restN > 0 ? ` +${restN} weitere` : ''}</div>`;
-    }).join('') + '</div>';
+  const missing = termInfo.filter(ti => !ti.cands.size);
+  for (const ti of missing){
+    const alt = didYouMean(ti.t);
+    vh += `<div><span class="chip none">„${esc(ti.t)}“ nicht gefunden</span>${alt.length ? ` <span class="lbl">Meintest du</span>${alt.map(w => `<button class="chip" data-replace="${esc(ti.t)}" data-with="${esc(display.get(w) || w)}">${esc(display.get(w) || w)}</button>`).join('')}` : ''}</div>`;
   }
+  const allVars = [];
+  for (const ti of termInfo) [...ti.cands].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).forEach(([w]) => { if (!allVars.includes(w)) allVars.push(w); });
+  if (allVars.length){
+    vh += `<div><span class="lbl">Auch gesucht:</span>${allVars.slice(0, 8).map(w => `<span class="chip">${esc(display.get(w) || w)}</span>`).join('')}${allVars.length > 8 ? `<span class="lbl"> +${allVars.length - 8}</span>` : ''}</div>`;
+  }
+  $('#variants').innerHTML = vh ? `<div class="variants">${vh}</div>` : '';
   const ms = Math.round(performance.now() - t0);
-  $('#results').innerHTML = vh + `<div class="summary"><b>${lastResults.length}</b> Dokument${lastResults.length === 1 ? '' : 'e'} gefunden · ${ms} ms${building ? ' · Index wird noch aktualisiert' : ''}</div><div id="list"></div>`;
+  $('#rescount').innerHTML = `<b>${lastResults.length}</b> Treffer <span style="font-size:12px">· ${ms} ms${building ? ' · Index wird aktualisiert' : ''}</span>`;
+  show('#resbar', true);
+  $('#results').innerHTML = '<div id="list"></div>';
   shown = 0;
   renderMore();
 }
@@ -997,31 +1045,34 @@ function renderMore(){
     if (d.status === 'empty') tags += '<span class="tag empty">Scan ohne Text</span>';
     if (d.status === 'error') tags += '<span class="tag err">nicht lesbar</span>';
     if (d.status === 'pending') tags += '<span class="tag pend">wird eingelesen</span>';
-    let snips = '';
-    for (const [p] of pagesSorted.slice(0, 3)){
+    // nur die beste Fundstelle als Textauszug, weitere als kleine Seitenknöpfe
+    let snipHtml = '', snipPage = null;
+    for (const [p] of pagesSorted){
       const sn = snippet(d.pages[p] || '', a.hl);
-      if (sn) snips += `<div class="snip" data-view="${ri}" data-page="${p}"><div class="pg">Seite ${p + 1}</div>${sn}</div>`;
+      if (sn){ snipHtml = `<div class="snip" data-view="${ri}" data-page="${p}"><div class="pg">Seite ${p + 1}</div>${sn}</div>`; snipPage = p; break; }
     }
-    const rest = pagesSorted.slice(3).map(x => x[0]).sort((x, y) => x - y);
-    const restHtml = rest.length ? `<div class="morePages">Weitere Seiten: ${rest.slice(0, 30).map(p => `<button class="link" data-view="${ri}" data-page="${p}">${p + 1}</button>`).join('')}${rest.length > 30 ? ' …' : ''}</div>` : '';
-    const folder = d.path.split('/').slice(0, -1).join(' › ');
+    const others = pagesSorted.map(x => x[0]).filter(p => p !== snipPage).sort((x, y) => x - y);
+    const othersHtml = others.length ? `<div class="morePages">${others.slice(0, 12).map(p => `<button data-view="${ri}" data-page="${p}">S. ${p + 1}</button>`).join('')}${others.length > 12 ? `<span style="font-size:12.5px;color:var(--muted)"> +${others.length - 12}</span>` : ''}</div>` : '';
+    const parts = d.path.split('/').slice(0, -1);
+    const folder = parts[parts.length - 1] || '';
     const el = document.createElement('div');
     el.className = 'res'; el.dataset.view = ri; el.dataset.page = pagesSorted.length ? pagesSorted[0][0] : 0;
     el.innerHTML = `
       <div class="res-head">
-        <div class="res-ico">PDF</div>
+        <div class="thumb" data-thumb="${esc(d.id)}"><div class="res-ico">PDF</div></div>
         <div class="res-main">
           <div class="res-title">${esc(d.name.replace(/\.pdf$/i, ''))}${tags}</div>
-          <div class="res-path">${esc(folder)}</div>
-          <div class="badges"><span>${(d.pages || []).length} S.</span>${a.pages.size ? `<span>Treffer auf ${a.pages.size} Seite${a.pages.size === 1 ? '' : 'n'}</span>` : ''}<span>${fmtDate(d.mtime)}</span><span>${fmtSize(d.size)}</span></div>
+          <div class="res-meta">
+            <span title="${esc(parts.join(' › '))}">📁 ${esc(folder)}</span>
+            <span>${fmtDate(d.mtime)}</span>
+            ${a.pages.size ? `<span>Treffer auf ${a.pages.size} S.</span>` : ''}
+            <a href="${esc(d.webUrl)}" target="_blank" rel="noopener" data-nolink>OneDrive ↗</a>
+          </div>
         </div>
-        <div class="score">${r.score}%<div class="meter"><div style="width:${r.score}%"></div></div></div>
-      </div>${snips}${restHtml}
-      <div class="res-actions">
-        <button class="primary" data-view="${ri}" data-page="${pagesSorted.length ? pagesSorted[0][0] : 0}">Ansehen${pagesSorted.length ? ' · S. ' + (pagesSorted[0][0] + 1) : ''}</button>
-        <a class="link" href="${esc(d.webUrl)}" target="_blank" rel="noopener" data-nolink>In OneDrive ↗</a>
-      </div>`;
+        <div class="rel" title="Relevanz ${r.score} %"><div style="width:${r.score}%"></div></div>
+      </div>${snipHtml}${othersHtml}`;
     list.appendChild(el);
+    observeThumb(el.querySelector('[data-thumb]'));
   });
   shown += slice.length;
   if (shown < lastResults.length){
@@ -1030,6 +1081,108 @@ function renderMore(){
     b.style.cssText = 'display:block;margin:12px auto'; b.onclick = renderMore; list.after(b);
   }
   if (!lastResults.length) list.innerHTML = '<div class="empty">Keine Treffer.<br>Tipp: „Großzügig“ wählen, unter Filter „ODER“ einstellen oder weniger Begriffe verwenden.</div>';
+}
+
+/* ==========================================================================
+   Vorschau der ersten Seite: kleine Vorschaubilder in der Liste
+   (von OneDrive erzeugt) und große Vorschau beim Drüberfahren mit der Maus
+   ========================================================================== */
+const thumbCache = new Map();          // id -> { t, p:Promise<{medium,large}|null> }
+function getThumbs(id){
+  const c = thumbCache.get(id);
+  if (c && Date.now() - c.t < 30 * 60000) return c.p;
+  const p = graphJson(`/me/drive/items/${encodeURIComponent(id)}/thumbnails`)
+    .then(j => { const v = (j.value || [])[0]; return v ? { medium: v.medium && v.medium.url, large: v.large && v.large.url } : null; })
+    .catch(() => null);
+  thumbCache.set(id, { t: Date.now(), p });
+  return p;
+}
+const thumbQueue = []; let thumbRunning = 0;
+function pumpThumbs(){
+  while (thumbRunning < 4 && thumbQueue.length){
+    const el = thumbQueue.shift(); thumbRunning++;
+    getThumbs(el.dataset.thumb).then(th => {
+      if (!th || !th.medium || !el.isConnected) return;
+      const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.decoding = 'async';
+      img.onload = () => { if (el.isConnected){ el.innerHTML = ''; el.appendChild(img); } };
+      img.src = th.medium;
+    }).finally(() => { thumbRunning--; pumpThumbs(); });
+  }
+}
+const thumbObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  for (const en of entries) if (en.isIntersecting){ thumbObserver.unobserve(en.target); thumbQueue.push(en.target); }
+  pumpThumbs();
+}, { rootMargin: '200px' }) : null;
+function observeThumb(el){ if (el && thumbObserver && getTok()) thumbObserver.observe(el); }
+
+const canHover = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+const firstPageCache = new Map();      // id -> dataURL der selbst gerenderten ersten Seite
+let hpCard = null, hpTimer = null, hpToken = 0;
+function hidePreview(){ hpToken++; clearTimeout(hpTimer); hpCard = null; $('#hoverPrev').classList.remove('on'); }
+function placePreview(card){
+  const box = $('#hoverPrev'), rect = card.getBoundingClientRect();
+  const spaceR = innerWidth - rect.right - 24, spaceL = rect.left - 24;
+  let w = Math.min(300, Math.max(spaceR, spaceL)), left;
+  if (w >= 200){ left = spaceR >= spaceL ? rect.right + 14 : rect.left - w - 14; }
+  else { w = Math.min(260, innerWidth - 24); left = Math.max(12, rect.right - w - 12); }
+  box.style.width = w + 'px';
+  const h = w * 1.414 + 62;
+  const top = Math.min(Math.max(10, rect.top), innerHeight - h - 10);
+  box.style.left = Math.round(left) + 'px'; box.style.top = Math.round(Math.max(10, top)) + 'px';
+}
+function setPreviewImage(src, token){
+  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer';
+  return new Promise(res => {
+    img.onload = () => { if (token === hpToken){ $('#hpImg').innerHTML = ''; $('#hpImg').appendChild(img); } res(true); };
+    img.onerror = () => res(false);
+    img.src = src;
+  });
+}
+async function renderFirstPage(d){
+  if (firstPageCache.has(d.id)) return firstPageCache.get(d.id);
+  if (!window.pdfjsLib) return null;
+  const pdf = await getPdf(d);
+  const page = await pdf.getPage(1);
+  const base = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: Math.min(2, 600 / base.width) });
+  const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  page.cleanup();
+  const url = c.toDataURL('image/jpeg', 0.85);
+  firstPageCache.set(d.id, url);
+  return url;
+}
+async function showPreview(card){
+  const r = lastResults[+card.dataset.view]; if (!r) return;
+  const token = hpToken;
+  $('#hpTitle').textContent = r.doc.name;
+  $('#hpImg').innerHTML = '<span class="spinner big"></span>';
+  placePreview(card);
+  $('#hoverPrev').classList.add('on');
+  try {
+    const th = getTok() ? await getThumbs(r.doc.id) : null;
+    if (token !== hpToken) return;
+    if (th && th.large && await setPreviewImage(th.large, token)) return;
+    if (token !== hpToken) return;
+    const url = await renderFirstPage(r.doc);
+    if (token !== hpToken) return;
+    if (url) await setPreviewImage(url, token);
+    else $('#hpImg').textContent = 'Keine Vorschau verfügbar';
+  } catch {
+    if (token === hpToken) $('#hpImg').textContent = 'Keine Vorschau verfügbar';
+  }
+}
+if (canHover){
+  const res = $('#results');
+  res.addEventListener('mouseover', e => {
+    const card = e.target.closest('.res');
+    if (card === hpCard) return;
+    hidePreview(); hpCard = card;
+    if (card){ const token = hpToken; hpTimer = setTimeout(() => { if (token === hpToken) showPreview(card); }, 350); }
+  });
+  res.addEventListener('mouseleave', hidePreview);
+  window.addEventListener('scroll', hidePreview, { passive: true });
 }
 document.addEventListener('click', e => {
   const rep = e.target.closest('[data-replace]');
@@ -1067,6 +1220,7 @@ function getPdf(d){
   return p;
 }
 async function openViewer(d, page0, hits, hl){
+  hidePreview();
   if (!window.pdfjsLib){ window.open(d.webUrl, '_blank'); return; }
   const token = ++V.token;
   Object.assign(V, { doc: d, pdf: null, page: page0 + 1, hits, hl, zoom: 1 });
@@ -1259,6 +1413,7 @@ function updateDirSelect(){
     return `<option value="${esc(p)}">${'  '.repeat(depth)}${depth ? '└ ' : ''}${esc(p.split('/').pop())}</option>`;
   }).join('');
   if (dirs.has(cur)) sel.value = cur;
+  renderActiveFilters();
 }
 let refreshTimer;
 function liveRefresh(now){
@@ -1350,8 +1505,33 @@ $('#fuzzSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-level]'); if (!b) return;
   fuzzLevel = +b.dataset.level; LS.set('fuzz', String(fuzzLevel)); renderFuzz(); runSearch();
 });
-$('#optBtn').onclick = () => { const on = $('#optsCard').classList.contains('hidden'); show('#optsCard', on); $('#optBtn').textContent = on ? 'Filter ▴' : 'Filter ▾'; };
-['#mode', '#scope', '#dir', '#sort', '#partial', '#phon'].forEach(s => $(s).addEventListener('change', runSearch));
+$('#optBtn').onclick = () => {
+  const on = $('#optsCard').classList.contains('hidden');
+  show('#optsCard', on); $('#optArrow').innerHTML = on ? '&nbsp;▴' : '&nbsp;▾'; $('#optBtn').setAttribute('aria-expanded', on);
+};
+function renderActiveFilters(){
+  const chips = [];
+  if ($('#mode').value === 'or') chips.push(['mode', 'ODER']);
+  if ($('#scope').value !== 'all') chips.push(['scope', $('#scope').value === 'content' ? 'Nur Inhalt' : 'Nur Dateiname']);
+  if ($('#dir').value) chips.push(['dir', '📁 ' + $('#dir').value.split('/').pop()]);
+  if (!$('#partial').checked) chips.push(['partial', 'Ohne Wortteile']);
+  if ($('#phon').checked) chips.push(['phon', 'Klangähnlich']);
+  $('#activeFilters').innerHTML = chips.map(([k, l]) => `<button class="fchip" data-reset="${k}" title="Filter entfernen">${esc(l)}<span aria-hidden="true">✕</span></button>`).join('');
+  show('#activeFilters', chips.length > 0);
+  $('#fcnt').textContent = chips.length; show('#fcnt', chips.length > 0);
+}
+$('#activeFilters').addEventListener('click', e => {
+  const b = e.target.closest('[data-reset]'); if (!b) return;
+  const k = b.dataset.reset;
+  if (k === 'mode') $('#mode').value = 'and';
+  else if (k === 'scope') $('#scope').value = 'all';
+  else if (k === 'dir') $('#dir').value = '';
+  else if (k === 'partial') $('#partial').checked = true;
+  else if (k === 'phon') $('#phon').checked = false;
+  renderActiveFilters(); runSearch();
+});
+['#mode', '#scope', '#dir', '#partial', '#phon'].forEach(s => $(s).addEventListener('change', () => { renderActiveFilters(); runSearch(); }));
+$('#sort').addEventListener('change', runSearch);
 $('#loginBtn').onclick = login;
 $('#saveClientId').onclick = () => {
   const v = $('#clientIdInput').value.trim();
