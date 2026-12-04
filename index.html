@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bG2Wk4k4N6flIjDV5xpB0e2JA70ndVx5KttVAn8CcLg='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2RKWJLNVue3PlUEvHG04iOun89WrmwyMc6qPXwqfnE0='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dr. Martina · Medizinische Recherche</title>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0f766e">
@@ -197,6 +197,36 @@
   .hoverPrev .hp-img{width:100%;aspect-ratio:1/1.414;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line);color:#667;font-size:13px}
   .hoverPrev .hp-img img{width:100%;height:100%;object-fit:contain;display:block}
   .hoverPrev .hp-f{font-size:12px;color:var(--muted);margin:6px 2px 0}
+
+  /* ===== Startseite, Merkliste, Synonyme ===== */
+  :root{--syn:#6d28d9;--syn-bg:#efe9fd;--paneW:clamp(440px,50vw,880px)}
+  @media (prefers-color-scheme: dark){:root{--syn:#c4b5fd;--syn-bg:#2a2045}}
+  .home h3{margin:0 0 2px;font-size:19px}
+  .home .sub{margin:0 0 4px;color:var(--muted);font-size:14px}
+  .sec{margin-top:14px}
+  .sec h2,.card>h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  .qchips{display:flex;flex-wrap:wrap;gap:6px}
+  .qchip{min-height:34px;padding:4px 13px;border-radius:17px;font-size:14px;background:var(--card-2)}
+  .ilist{display:flex;flex-direction:column}
+  .item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+  .item:first-child{border-top:none;padding-top:2px}
+  .item .t{font-weight:600;font-size:14.5px}
+  .item .s{font-size:12.5px;color:var(--muted)}
+  .item .n{font-size:13.5px;margin-top:4px;background:var(--accent-soft);color:var(--ink);border-radius:7px;padding:5px 9px}
+  .item .acts{margin-left:auto;display:flex}
+  .item .acts button{min-height:34px;width:38px;padding:0;border:none;background:transparent;color:var(--muted);font-size:17px}
+  details.tips summary{cursor:pointer;font-weight:600;font-size:14.5px}
+  details.tips ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+  .chip.syn{background:var(--syn-bg);color:var(--syn)}
+  .sheet textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical;margin-top:8px}
+  #vwStar{font-size:21px;color:var(--accent-text)}
+  /* ===== Zweispaltige Ansicht (Mac/iPad) ===== */
+  #viewer.docked{top:var(--topH,150px);left:auto;right:0;width:var(--paneW);z-index:4;border-left:1px solid var(--line)}
+  #viewer.docked .vw-top{padding-top:6px}
+  #viewer.docked .vw-bar{padding-bottom:8px}
+  body.split main{max-width:none;margin:0 var(--paneW) 0 0}
+  body.split .top .wrap{max-width:none;margin:0 calc(var(--paneW) - 16px) 0 0}
+  .res.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -260,6 +290,8 @@
         <select id="dir"><option value="">Alle Ordner</option></select>
       </label>
       <label class="check"><input type="checkbox" id="partial" checked> Wortteile finden („insuffizienz“ in „Niereninsuffizienz“)</label>
+      <label class="check"><input type="checkbox" id="near" checked> Begriffe auf derselben Seite</label>
+      <label class="check"><input type="checkbox" id="syn" checked> Synonyme &amp; Fachbegriffe mitsuchen</label>
       <label class="check"><input type="checkbox" id="phon"> Klangähnlich (z. B. bei Eigennamen)</label>
     </div>
   </div>
@@ -302,11 +334,44 @@
   </div>
 </div>
 
+<!-- Merkliste: Notiz -->
+<div class="modal hidden" id="favModal" style="z-index:40">
+  <div class="sheet">
+    <div class="sheet-head"><b id="favTitle">Zur Merkliste</b><button class="ghost" data-close="favModal" aria-label="Schließen">✕</button></div>
+    <div class="sheet-body">
+      <div class="kv" id="favWhat"></div>
+      <textarea id="favNote" rows="4" placeholder="Notiz (optional), z. B. „Dosisanpassung bei eGFR unter 30“"></textarea>
+    </div>
+    <div class="sheet-foot">
+      <button id="favDel" class="hidden">Entfernen</button><span style="flex:1"></span>
+      <button data-close="favModal">Abbrechen</button>
+      <button class="primary" id="favSave">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Synonyme bearbeiten -->
+<div class="modal hidden" id="synModal" style="z-index:40">
+  <div class="sheet">
+    <div class="sheet-head"><b>Synonyme &amp; Fachbegriffe</b><button class="ghost" data-close="synModal" aria-label="Schließen">✕</button></div>
+    <div class="sheet-body">
+      <div class="kv">Eigene Begriffsgruppen: eine Zeile pro Gruppe, Begriffe mit Komma trennen. Eine Suche nach einem Begriff findet dann auch alle anderen Begriffe derselben Zeile.</div>
+      <textarea id="synText" rows="7" placeholder="Metformin, Glucophage&#10;Kreatinin, Krea"></textarea>
+      <details class="issues"><summary>Eingebaute Liste anzeigen (<span id="synCount"></span> Gruppen)</summary><pre id="synBuiltin" style="white-space:pre-wrap;font:inherit;font-size:12.5px;color:var(--muted)"></pre></details>
+    </div>
+    <div class="sheet-foot">
+      <button data-close="synModal">Abbrechen</button>
+      <button class="primary" id="synSave">Speichern</button>
+    </div>
+  </div>
+</div>
+
 <!-- PDF-Vorschau -->
 <div class="viewer hidden" id="viewer">
   <div class="vw-top">
     <button class="ghost" id="vwClose" aria-label="Schließen">✕</button>
     <div class="ttl" id="vwTitle"></div>
+    <button class="ghost" id="vwStar" aria-label="Zur Merkliste">☆</button>
     <a class="link" id="vwOneDrive" target="_blank" rel="noopener">OneDrive ↗</a>
   </div>
   <div class="vw-body" id="vwBody">
@@ -435,8 +500,12 @@ async function getToken(force = false){
     .then(n => n.at).catch(() => { LS.del('tok'); return null; }).finally(() => { refreshing = null; });
   return refreshing;
 }
-function logout(){
-  LS.del('tok');
+async function wipeLocal(){
+  ['tok', 'pkce', 'lastCheck', 'userdata', 'recentQ', 'recentD'].forEach(k => LS.del(k));
+  await Store.del('index');
+}
+async function logout(){
+  await wipeLocal();
   location.href = CONFIG.authority + '/logout?post_logout_redirect_uri=' + encodeURIComponent(redirectUri());
 }
 
@@ -894,31 +963,229 @@ function parseQuery(q){
   return { terms: [...new Set(terms)], phrases, excl };
 }
 
+/* ==========================================================================
+   Synonyme & Fachbegriffe (eingebaut + eigene Liste)
+   ========================================================================== */
+const BUILTIN_SYN = `Herzinfarkt, Myokardinfarkt, Myocardial infarction, Heart attack
+Schlaganfall, Apoplex, Apoplexie, Hirninfarkt, Stroke
+Bluthochdruck, Hypertonie, Arterielle Hypertonie, Hypertension
+Zuckerkrankheit, Diabetes, Diabetes mellitus
+Herzschwäche, Herzinsuffizienz, Heart failure
+Nierenschwäche, Niereninsuffizienz, Chronische Nierenerkrankung, Chronic kidney disease, CKD, Renal insufficiency
+Nierenversagen, Akutes Nierenversagen, Acute kidney injury
+Vorhofflimmern, Atrial fibrillation, VHF
+Lungenembolie, Pulmonary embolism
+Thrombose, Venenthrombose, Tiefe Venenthrombose, TVT, Deep vein thrombosis, DVT
+Lungenentzündung, Pneumonie, Pneumonia
+Blutvergiftung, Sepsis
+Harnwegsinfekt, Harnwegsinfektion, HWI, Urinary tract infection
+Schilddrüsenunterfunktion, Hypothyreose, Hypothyroidism
+Schilddrüsenüberfunktion, Hyperthyreose, Hyperthyroidism
+Blutarmut, Anämie, Anemia, Anaemia
+Fettstoffwechselstörung, Hyperlipidämie, Dyslipidämie, Hyperlipidemia, Dyslipidemia
+Fettleibigkeit, Adipositas, Obesity
+Kopfschmerz, Kopfschmerzen, Zephalgie, Cephalgie, Headache
+Migräne, Migraine
+Bauchspeicheldrüsenentzündung, Pankreatitis, Pancreatitis
+Blinddarmentzündung, Appendizitis, Appendicitis
+Gallensteine, Cholelithiasis, Gallstones
+Leberzirrhose, Zirrhose, Cirrhosis
+COPD, Chronisch obstruktive Lungenerkrankung
+Knochenschwund, Osteoporose, Osteoporosis
+Gelenkverschleiß, Arthrose, Osteoarthritis
+Rheumatoide Arthritis, Chronische Polyarthritis, Rheumatoid arthritis
+Gicht, Arthritis urica, Gout
+Depression, Depressive Störung
+Demenz, Dementia
+Morbus Parkinson, Parkinson, Parkinson disease
+Epilepsie, Krampfleiden, Epilepsy
+Krebs, Karzinom, Malignom, Cancer, Carcinoma
+Brustkrebs, Mammakarzinom, Breast cancer
+Darmkrebs, Kolorektales Karzinom, Kolonkarzinom, Colorectal cancer
+Lungenkrebs, Bronchialkarzinom, Lung cancer
+Prostatakrebs, Prostatakarzinom, Prostate cancer
+Schwangerschaft, Gravidität, Pregnancy
+Nebenwirkung, Nebenwirkungen, Unerwünschte Arzneimittelwirkung, UAW, Side effect, Adverse event
+Gegenanzeige, Gegenanzeigen, Kontraindikation, Kontraindikationen, Contraindication
+Wechselwirkung, Wechselwirkungen, Interaktion, Arzneimittelinteraktion, Drug interaction
+Dosierung, Dosis, Dose, Dosage
+Leitlinie, Guideline
+Blutzucker, Glukose, Glucose, Blutglukose
+Langzeitzucker, HbA1c
+Cholesterin, Cholesterol
+Schmerzmittel, Analgetikum, Analgetika, Analgesic
+Blutverdünner, Gerinnungshemmer, Antikoagulans, Antikoagulation, Anticoagulant
+Antibiotikum, Antibiotika, Antibiotic
+Entzündung, Inflammation
+Fieber, Pyrexie, Fever
+Durchfall, Diarrhö, Diarrhoe, Diarrhea
+Verstopfung, Obstipation, Constipation
+Übelkeit, Nausea
+Erbrechen, Emesis, Vomiting
+Atemnot, Dyspnoe, Dyspnea
+Brustschmerz, Thoraxschmerz, Chest pain
+Herzrasen, Tachykardie, Tachycardia
+Bradykardie, Bradycardia
+Ohnmacht, Synkope, Syncope
+Schwindel, Vertigo
+Juckreiz, Pruritus
+Hautausschlag, Exanthem, Rash
+Wassereinlagerung, Ödem, Ödeme, Edema, Oedema
+Gelbsucht, Ikterus, Jaundice
+Kalium, Potassium
+Natrium, Sodium
+Hyperkaliämie, Hyperkalemia
+Hyponatriämie, Hyponatremia
+Kreatinin, Creatinine
+eGFR, GFR, Glomeruläre Filtrationsrate
+Blutdruck, Blood pressure
+Puls, Herzfrequenz, Heart rate
+EKG, Elektrokardiogramm, ECG
+MRT, Magnetresonanztomographie, Kernspintomographie, MRI
+CT, Computertomographie, Computed tomography
+Ultraschall, Sonographie, Sonografie, Ultrasound
+Impfung, Vakzination, Immunisierung, Vaccination
+COVID-19, SARS-CoV-2, Coronavirus
+Grippe, Influenza
+Acetylsalicylsäure, ASS, Aspirin
+Paracetamol, Acetaminophen
+Metamizol, Novaminsulfon
+Levothyroxin, L-Thyroxin`;
+let synGroups = [];
+function buildSynonyms(){
+  const txt = BUILTIN_SYN + '\n' + ((userData && userData.synonyms) || '');
+  synGroups = txt.split('\n')
+    .map(l => l.split(/[,;=]/).map(x => x.trim()).filter(Boolean).map(raw => ({ raw, toks: tokens(raw) })).filter(e => e.toks.length))
+    .filter(g => g.length > 1);
+}
+/* Liefert für einen Suchbegriff die Synonyme: einzelne Wörter (mit leichter Unschärfe) und mehrteilige Begriffe (als Phrase) */
+function expandSynonyms(t, opt){
+  const words = new Map(), phrases = [];
+  const md = maxDist(t.length, Math.min(opt.level, 1));
+  for (const g of synGroups){
+    const hit = g.some(e => e.toks.length === 1 && (e.toks[0] === t || (t.length >= 6 && md > 0 && osa(t, e.toks[0], md) <= md)));
+    if (!hit) continue;
+    for (const e of g){
+      if (e.toks.length === 1){
+        if (e.toks[0] === t) continue;
+        const w0 = e.toks[0];
+        const c = matchTerm(w0, { level: w0.length >= 6 ? Math.min(opt.level, 1) : 0, partial: opt.partial && w0.length >= 5, phon: false });
+        for (const [w, sc] of c) words.set(w, Math.max(words.get(w) || 0, sc * 0.85));
+      } else if (!phrases.some(p => p.raw === e.raw)){
+        phrases.push({ needle: ' ' + e.toks.join(' ') + ' ', toks: e.toks, raw: e.raw });
+      }
+    }
+  }
+  return { words, phrases };
+}
+
+/* ==========================================================================
+   Merkliste, eigene Synonyme (in OneDrive gespeichert) und Verlauf (lokal)
+   ========================================================================== */
+const DATA_FILE = 'pdf-suche-daten.json';
+let userData = { version: 1, synonyms: '', favorites: [] };
+try { const c = JSON.parse(LS.get('userdata') || 'null'); if (c) userData = { ...userData, ...c }; } catch {}
+async function loadUserData(){
+  try {
+    const meta = await graphJson(`/me/drive/special/approot:/${DATA_FILE}`);
+    const dl = meta['@microsoft.graph.downloadUrl'];
+    const r = dl ? await fetch(dl) : await graph(`/me/drive/special/approot:/${DATA_FILE}:/content`);
+    if (!r.ok) return;
+    const j = JSON.parse(await r.text());
+    userData = { version: 1, synonyms: j.synonyms || '', favorites: Array.isArray(j.favorites) ? j.favorites : [] };
+    LS.set('userdata', JSON.stringify(userData));
+    buildSynonyms();
+  } catch { /* noch keine Datei vorhanden oder offline */ }
+}
+let udTimer;
+function saveUserData(){
+  LS.set('userdata', JSON.stringify(userData));
+  clearTimeout(udTimer);
+  udTimer = setTimeout(async () => {
+    try {
+      await graphJson(`/me/drive/special/approot:/${DATA_FILE}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userData) });
+    } catch (e){ if (!(e instanceof NeedLogin)) banner('Merkliste konnte nicht in OneDrive gespeichert werden: ' + esc(e.message), 'warn'); }
+  }, 800);
+}
+const findFav = (id, page) => userData.favorites.findIndex(f => f.id === id && f.page === page);
+function plainExcerpt(d, p, hl){
+  const txt = (d.pages || [])[p] || '';
+  const sn = hl && hl.size ? snippet(txt, hl) : null;
+  const plain = sn ? sn.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'") : txt.replace(/\s+/g, ' ').trim();
+  return plain.length > 220 ? plain.slice(0, 217) + '…' : plain;
+}
+let favEdit = null;
+function openFavSheet(entry){
+  favEdit = entry;
+  const i = findFav(entry.id, entry.page);
+  $('#favTitle').textContent = i >= 0 ? 'Merkliste – Notiz bearbeiten' : 'Zur Merkliste hinzufügen';
+  $('#favWhat').innerHTML = `<b>${esc(entry.name.replace(/\.pdf$/i, ''))}</b> · Seite ${entry.page + 1}`;
+  $('#favNote').value = i >= 0 ? (userData.favorites[i].note || '') : '';
+  show('#favDel', i >= 0);
+  openSheet('favModal');
+}
+function afterFavChange(){ updateViewerBar(); if (!$('#q').value.trim()) showWelcome(); }
+const getList = k => { try { return JSON.parse(LS.get(k) || '[]'); } catch { return []; } };
+function addRecentQuery(q){
+  q = (q || '').trim(); if (q.length < 2) return;
+  const l = getList('recentQ').filter(x => x.toLowerCase() !== q.toLowerCase());
+  l.unshift(q); LS.set('recentQ', JSON.stringify(l.slice(0, 8)));
+}
+function addRecentDoc(d, p){
+  const l = getList('recentD').filter(x => x.id !== d.id);
+  l.unshift({ id: d.id, page: p, name: d.name, t: Date.now() }); LS.set('recentD', JSON.stringify(l.slice(0, 6)));
+}
+
 /* ---------- Suche ---------- */
 let lastResults = [], shown = 0, fuzzLevel = +(LS.get('fuzz') ?? 2);
 function getOpts(){
   return { level: fuzzLevel, mode: $('#mode').value, scope: $('#scope').value, dir: $('#dir').value,
-           partial: $('#partial').checked, phon: $('#phon').checked, sort: $('#sort').value };
+           partial: $('#partial').checked, phon: $('#phon').checked, sort: $('#sort').value,
+           near: $('#near').checked, syn: $('#syn').checked };
 }
 function clearResultHead(){ $('#variants').innerHTML = ''; show('#resbar', false); }
 function showSkeleton(){ clearResultHead(); $('#results').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; }
+let homeRecent = [];
 function showWelcome(){
   clearResultHead();
   const n = index ? index.docs.length : 0;
-  $('#results').innerHTML = `<div class="card welcome">
-    <h3>Was möchtest du nachschlagen?</h3>
-    <p>${n ? `Durchsucht werden <b>${n} PDFs</b> aus „${esc(index.folder.name)}“.` : 'Sobald der Index bereit ist, kannst du hier suchen.'}</p>
-    <ul>
+  const rq = getList('recentQ'), favs = userData.favorites;
+  homeRecent = getList('recentD').filter(x => docs.has(x.id));
+  let h = `<div class="card home"><h3>Was möchtest du nachschlagen?</h3>
+    <p class="sub">${n ? `${n} PDFs aus „${esc(index.folder.name)}“` : 'Sobald der Index bereit ist, kannst du hier suchen.'}</p>`;
+  if (rq.length) h += `<div class="sec"><h2>Zuletzt gesucht</h2><div class="qchips">${rq.map(q => `<button class="qchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+  h += `</div>`;
+  if (favs.length){
+    h += `<div class="card"><h2>⭐ Merkliste</h2><div class="ilist">${favs.map((f, i) => {
+      const folder = (f.path || '').split('/').slice(-2, -1)[0] || '';
+      return `<div class="item" data-fav="${i}">
+        <div style="min-width:0;flex:1">
+          <div class="t">${esc(f.name.replace(/\.pdf$/i, ''))}</div>
+          <div class="s">Seite ${f.page + 1}${folder ? ' · 📁 ' + esc(folder) : ''}${docs.size && !docs.has(f.id) ? ' · nicht mehr im Index' : ''}</div>
+          ${f.note ? `<div class="n">${esc(f.note)}</div>` : ''}
+          ${f.excerpt ? `<div class="s" style="margin-top:4px">„${esc(f.excerpt)}“</div>` : ''}
+        </div>
+        <div class="acts"><button data-fav-edit="${i}" aria-label="Notiz bearbeiten" title="Notiz bearbeiten">✎</button></div>
+      </div>`; }).join('')}</div></div>`;
+  }
+  if (homeRecent.length){
+    h += `<div class="card"><h2>Zuletzt geöffnet</h2><div class="ilist">${homeRecent.map((r, i) => `<div class="item" data-recent="${i}"><div style="min-width:0;flex:1"><div class="t">${esc(r.name.replace(/\.pdf$/i, ''))}</div><div class="s">Seite ${r.page + 1} · ${fmtDateTime(r.t)}</div></div></div>`).join('')}</div></div>`;
+  }
+  h += `<details class="card tips"${rq.length || favs.length ? '' : ' open'}><summary>Suchtipps</summary><ul>
       <li>Tippfehler und Schreibvarianten werden toleriert (z. B. <i>Metformn</i>, <i>Diabetis</i>).</li>
-      <li>Wortteile werden gefunden: <i>insuffizienz</i> findet auch <i>Niereninsuffizienz</i>.</li>
-      <li>Mehrere Begriffe grenzen ein: <i>Metformin Kontraindikation</i>.</li>
+      <li>Fachbegriffe und Synonyme werden mitgesucht: <i>Herzinfarkt</i> findet auch <i>Myokardinfarkt</i>. Eigene Begriffe ergänzt du im Menü ⋯.</li>
+      <li>Mehrere Begriffe müssen auf <b>derselben Seite</b> vorkommen – so findest du die Stelle, an der beides gemeinsam behandelt wird.</li>
+      <li>Wortteile werden gefunden: <i>insuffizienz</i> findet <i>Niereninsuffizienz</i>.</li>
       <li><code>"genaue Phrase"</code> sucht wörtlich, <code>-wort</code> schließt aus.</li>
-    </ul></div>`;
+      <li>In der Seitenansicht merkst du dir Fundstellen mit ☆ – samt Notiz.</li>
+    </ul></details>`;
+  $('#results').innerHTML = h;
 }
 function runSearch(){
   const q = $('#q').value.trim();
   hidePreview();
-  if (!q){ if (index) showWelcome(); else { clearResultHead(); $('#results').innerHTML = ''; } return; }
+  clearTimeout(autoSelT);
+  if (!q){ if (docked) closeViewer(false); if (index) showWelcome(); else { clearResultHead(); $('#results').innerHTML = ''; } return; }
   if (!docs.size){ clearResultHead(); $('#results').innerHTML = '<div class="empty">Der Index ist noch leer.</div>'; return; }
   const t0 = performance.now();
   ensureKeys();
@@ -927,11 +1194,17 @@ function runSearch(){
   const pageOk = p => opt.scope === 'all' || (opt.scope === 'content' ? p >= 0 : p < 0);
   const docOk = d => !opt.dir || d.path.startsWith(opt.dir + '/');
 
-  const termInfo = terms.map(t => ({ t, cands: matchTerm(t, opt) }));
+  const termInfo = terms.map(t => {
+    const fz = matchTerm(t, opt);
+    const sx = opt.syn ? expandSynonyms(t, opt) : { words: new Map(), phrases: [] };
+    const cands = new Map(fz);
+    for (const [w, sc] of sx.words) if ((cands.get(w) || 0) < sc) cands.set(w, sc);
+    return { t, fz, cands, synWords: sx.words, synPhrases: sx.phrases, synFound: new Set() };
+  });
   const acc = new Map();
   const getAcc = id => {
     let a = acc.get(id);
-    if (!a){ a = { ts: new Array(terms.length).fill(0), hits: 0, pages: new Map(), hl: new Set(), nameS: 0 }; acc.set(id, a); }
+    if (!a){ a = { ts: new Array(terms.length).fill(0), tp: terms.map(() => new Set()), tn: new Array(terms.length).fill(false), hits: 0, pages: new Map(), hl: new Set(), nameS: 0 }; acc.set(id, a); }
     return a;
   };
   termInfo.forEach((ti, idx) => {
@@ -943,15 +1216,49 @@ function runSearch(){
         a.ts[idx] = Math.max(a.ts[idx], s);
         a.hl.add(w);
         for (const p of ps){
-          if (p < 0) a.nameS = Math.max(a.nameS, s);
-          else { a.pages.set(p, (a.pages.get(p) || 0) + s); a.hits += s; }
+          if (p < 0){ a.nameS = Math.max(a.nameS, s); a.tn[idx] = true; }
+          else { a.pages.set(p, (a.pages.get(p) || 0) + s); a.hits += s; a.tp[idx].add(p); }
         }
+      }
+    }
+  });
+  // mehrteilige Synonyme (z. B. „Heart failure“) als Phrase suchen
+  if (opt.scope !== 'name') termInfo.forEach((ti, idx) => {
+    if (!ti.synPhrases.length) return;
+    for (const d of docs.values()){
+      if (!docOk(d) || !(d.pages && d.pages.length)) continue;
+      const c = normPages(d);
+      for (const ph of ti.synPhrases){
+        c.np.forEach((txt, p) => {
+          if (!txt.includes(ph.needle)) return;
+          const a = getAcc(d.id);
+          a.ts[idx] = Math.max(a.ts[idx], 0.8); a.pages.set(p, (a.pages.get(p) || 0) + 0.8); a.hits += 0.8; a.tp[idx].add(p);
+          ph.toks.forEach(w => a.hl.add(w)); ti.synFound.add(ph.raw);
+        });
       }
     }
   });
   let ids = terms.length
     ? [...acc.keys()].filter(id => { const a = acc.get(id); return opt.mode === 'and' ? a.ts.every(v => v > 0) : a.ts.some(v => v > 0); })
     : [...docs.values()].filter(docOk).map(d => d.id);
+
+  // „Auf derselben Seite“: Seiten, auf denen alle Begriffe vorkommen (Treffer im Dateinamen gelten überall)
+  let farCount = 0;
+  if (opt.mode === 'and' && terms.length >= 2){
+    for (const id of ids){
+      const a = acc.get(id);
+      const inText = a.tp.map((set, i) => i).filter(i => !a.tn[i] || a.tp[i].size);
+      const need = inText.filter(i => !a.tn[i]);
+      let same = need.length ? new Set(a.tp[need[0]]) : new Set(a.pages.keys());
+      for (const i of need.slice(1)) same = new Set([...same].filter(p => a.tp[i].has(p)));
+      a.same = same; a.nearOk = !need.length || same.size > 0; a.needText = need.length > 0;
+    }
+    if (opt.near){
+      const kept = ids.filter(id => acc.get(id).nearOk);
+      farCount = ids.length - kept.length; ids = kept;
+      for (const id of ids){ const a = acc.get(id); if (a.needText) a.pages = new Map([...a.pages].filter(([pg]) => a.same.has(pg))); }
+    }
+  }
 
   if (phrases.length){
     ids = ids.filter(id => {
@@ -986,7 +1293,10 @@ function runSearch(){
     const matched = a.ts.filter(v => v > 0);
     const quality = matched.length ? matched.reduce((x, y) => x + y, 0) / matched.length : 1;
     const coverage = terms.length ? matched.length / terms.length : 1;
-    const score = 60 * quality * coverage + 25 * Math.min(1, Math.log1p(a.hits) / logCap) + 15 * a.nameS;
+    const hitsC = Math.min(1, Math.log1p(a.hits) / logCap);
+    const score = terms.length >= 2
+      ? 52 * quality * coverage + 22 * hitsC + 13 * a.nameS + 13 * (a.same && a.same.size ? 1 : 0)
+      : 60 * quality * coverage + 25 * hitsC + 15 * a.nameS;
     return { doc: docs.get(id), a, score: Math.round(Math.min(100, score)) };
   }) : [];
   const s = opt.sort;
@@ -1002,10 +1312,20 @@ function runSearch(){
     const alt = didYouMean(ti.t);
     vh += `<div><span class="chip none">„${esc(ti.t)}“ nicht gefunden</span>${alt.length ? ` <span class="lbl">Meintest du</span>${alt.map(w => `<button class="chip" data-replace="${esc(ti.t)}" data-with="${esc(display.get(w) || w)}">${esc(display.get(w) || w)}</button>`).join('')}` : ''}</div>`;
   }
-  const allVars = [];
-  for (const ti of termInfo) [...ti.cands].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).forEach(([w]) => { if (!allVars.includes(w)) allVars.push(w); });
+  const allVars = [], synVars = [];
+  for (const ti of termInfo){
+    [...ti.fz].filter(([w]) => w !== ti.t).sort((a, b) => b[1] - a[1]).forEach(([w]) => { if (!allVars.includes(w)) allVars.push(w); });
+    [...ti.synWords].filter(([w]) => !ti.fz.has(w)).sort((a, b) => b[1] - a[1]).forEach(([w]) => { const l = display.get(w) || w; if (!synVars.includes(l)) synVars.push(l); });
+    ti.synFound.forEach(r => { if (!synVars.includes(r)) synVars.push(r); });
+  }
+  if (synVars.length){
+    vh += `<div><span class="lbl">Synonyme:</span>${synVars.slice(0, 8).map(w => `<span class="chip syn">${esc(w)}</span>`).join('')}${synVars.length > 8 ? `<span class="lbl"> +${synVars.length - 8}</span>` : ''}</div>`;
+  }
   if (allVars.length){
     vh += `<div><span class="lbl">Auch gesucht:</span>${allVars.slice(0, 8).map(w => `<span class="chip">${esc(display.get(w) || w)}</span>`).join('')}${allVars.length > 8 ? `<span class="lbl"> +${allVars.length - 8}</span>` : ''}</div>`;
+  }
+  if (farCount){
+    vh += `<div><span class="lbl">${farCount} weitere${farCount === 1 ? 's Dokument enthält' : ' Dokumente enthalten'} die Begriffe nur auf verschiedenen Seiten.</span><button class="chip" data-action="near-off">Auch anzeigen</button></div>`;
   }
   $('#variants').innerHTML = vh ? `<div class="variants">${vh}</div>` : '';
   const ms = Math.round(performance.now() - t0);
@@ -1014,6 +1334,17 @@ function runSearch(){
   $('#results').innerHTML = '<div id="list"></div>';
   shown = 0;
   renderMore();
+  if (docked && V.doc) markSelected(V.doc.id);
+  // Zweispaltige Ansicht: ersten Treffer automatisch rechts anzeigen
+  if (isWide() && lastResults.length){
+    autoSelT = setTimeout(() => {
+      const viewing = !$('#viewer').classList.contains('hidden') && V.doc && lastResults.some(x => x.doc.id === V.doc.id);
+      if (viewing) return;
+      const r = lastResults[0];
+      const best = [...r.a.pages].sort((x, y) => y[1] - x[1] || x[0] - y[0]);
+      openViewer(r.doc, best.length ? best[0][0] : 0, [...r.a.pages.keys()].sort((x, y) => x - y), r.a.hl, { auto: true });
+    }, 700);
+  }
 }
 
 /* ---------- Ergebnisdarstellung ---------- */
@@ -1176,6 +1507,7 @@ async function showPreview(card){
 if (canHover){
   const res = $('#results');
   res.addEventListener('mouseover', e => {
+    if (isWide()){ hidePreview(); return; }
     const card = e.target.closest('.res');
     if (card === hpCard) return;
     hidePreview(); hpCard = card;
@@ -1201,6 +1533,18 @@ document.addEventListener('click', e => {
   }
 });
 
+document.addEventListener('click', e => {
+  const q = e.target.closest('[data-q]');
+  if (q){ $('#q').value = q.dataset.q; runSearch(); return; }
+  const fe = e.target.closest('[data-fav-edit]');
+  if (fe){ const f = userData.favorites[+fe.dataset.favEdit]; if (f) openFavSheet(f); return; }
+  const fv = e.target.closest('[data-fav]');
+  if (fv){ const f = userData.favorites[+fv.dataset.fav]; const d = f && docs.get(f.id); if (d) openViewer(d, f.page, [f.page], new Set()); return; }
+  const rc = e.target.closest('[data-recent]');
+  if (rc){ const r = homeRecent[+rc.dataset.recent]; const d = r && docs.get(r.id); if (d) openViewer(d, r.page, [], new Set()); return; }
+  if (e.target.closest('[data-action="near-off"]')){ $('#near').checked = false; renderActiveFilters(); runSearch(); }
+});
+
 /* ==========================================================================
    PDF-Vorschau mit markierten Fundstellen
    ========================================================================== */
@@ -1219,8 +1563,17 @@ function getPdf(d){
   }
   return p;
 }
-async function openViewer(d, page0, hits, hl){
+const isWide = () => innerWidth >= 1000;
+let docked = false, autoSelT = null;
+function markSelected(id){
+  document.querySelectorAll('.res.sel').forEach(x => x.classList.remove('sel'));
+  document.querySelectorAll('.res').forEach(el => { const r = lastResults[+el.dataset.view]; if (r && r.doc.id === id) el.classList.add('sel'); });
+}
+function setTopH(){ document.documentElement.style.setProperty('--topH', $('.top').offsetHeight + 'px'); }
+if ('ResizeObserver' in window) new ResizeObserver(setTopH).observe($('.top'));
+async function openViewer(d, page0, hits, hl, opts = {}){
   hidePreview();
+  if (!opts.auto){ addRecentDoc(d, page0); addRecentQuery($('#q').value); }
   if (!window.pdfjsLib){ window.open(d.webUrl, '_blank'); return; }
   const token = ++V.token;
   Object.assign(V, { doc: d, pdf: null, page: page0 + 1, hits, hl, zoom: 1 });
@@ -1228,8 +1581,15 @@ async function openViewer(d, page0, hits, hl){
   $('#vwOneDrive').href = d.webUrl;
   $('#vwSpinText').textContent = 'PDF wird geladen …';
   show('#vwSpin'); $('#vwCanvas').style.visibility = 'hidden';
-  show('#viewer'); document.body.style.overflow = 'hidden';
-  history.pushState({ viewer: true }, '');
+  const dock = isWide();
+  if (dock) setTopH();
+  $('#viewer').classList.toggle('docked', dock);
+  document.body.classList.toggle('split', dock);
+  show('#viewer');
+  if (dock) document.body.style.overflow = '';
+  else { document.body.style.overflow = 'hidden'; if (!(history.state && history.state.viewer)) history.pushState({ viewer: true }, ''); }
+  docked = dock;
+  markSelected(d.id);
   updateViewerBar();
   try {
     const pdf = await getPdf(d);
@@ -1246,10 +1606,13 @@ async function openViewer(d, page0, hits, hl){
 function closeViewer(fromHistory){
   if ($('#viewer').classList.contains('hidden')) return;
   V.token++;
+  const wasDocked = docked;
   show('#viewer', false); document.body.style.overflow = '';
+  $('#viewer').classList.remove('docked'); document.body.classList.remove('split'); docked = false;
+  document.querySelectorAll('.res.sel').forEach(x => x.classList.remove('sel'));
   const c = $('#vwCanvas'); c.width = c.height = 0;
   $('#vwSpin').querySelector('.spinner').classList.remove('hidden');
-  if (!fromHistory && history.state && history.state.viewer) history.back();
+  if (!wasDocked && !fromHistory && history.state && history.state.viewer) history.back();
 }
 window.addEventListener('popstate', () => closeViewer(true));
 
@@ -1321,7 +1684,27 @@ function updateViewerBar(){
   }
   $('#vwZoomOut').disabled = V.zoom <= 0.6;
   $('#vwZoomIn').disabled = V.zoom >= 4;
+  const fav = V.doc && findFav(V.doc.id, V.page - 1) >= 0;
+  $('#vwStar').textContent = fav ? '★' : '☆';
+  $('#vwStar').title = fav ? 'In der Merkliste – Notiz bearbeiten' : 'Zur Merkliste';
 }
+$('#vwStar').onclick = () => {
+  if (!V.doc) return;
+  openFavSheet({ id: V.doc.id, page: V.page - 1, name: V.doc.name, path: V.doc.path, excerpt: plainExcerpt(V.doc, V.page - 1, V.hl) });
+};
+$('#favSave').onclick = () => {
+  const e = favEdit; if (!e) return;
+  const i = findFav(e.id, e.page), note = $('#favNote').value.trim();
+  if (i >= 0) userData.favorites[i].note = note;
+  else userData.favorites.unshift({ id: e.id, page: e.page, name: e.name, path: e.path || '', excerpt: e.excerpt || '', note, added: Date.now() });
+  saveUserData(); show('#favModal', false); afterFavChange();
+};
+$('#favDel').onclick = () => {
+  const e = favEdit; if (!e) return;
+  const i = findFav(e.id, e.page);
+  if (i >= 0){ userData.favorites.splice(i, 1); saveUserData(); }
+  show('#favModal', false); afterFavChange();
+};
 function goPage(p){ if (!V.pdf) return; p = Math.min(Math.max(1, p), V.pdf.numPages); if (p !== V.page){ V.page = p; renderPage(); } }
 $('#vwClose').onclick = () => closeViewer(false);
 $('#vwPrev').onclick = () => goPage(V.page - 1);
@@ -1341,7 +1724,10 @@ $('#vwZoomOut').onclick = () => { V.zoom = Math.max(0.6, V.zoom / 1.4); renderPa
   }, { passive: true });
 })();
 let resizeT;
-window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (!$('#viewer').classList.contains('hidden')) renderPage(); }, 250); });
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => {
+  if ($('#viewer').classList.contains('hidden')) return;
+  if (docked && !isWide()) closeViewer(false); else { if (docked) setTopH(); renderPage(); }
+}, 250); });
 
 /* ==========================================================================
    Suchvorschläge beim Tippen
@@ -1444,7 +1830,8 @@ function renderMenu(){
   h += `<div class="mrow">
       <button class="primary" id="mUpdate" ${building ? 'disabled' : ''}>${index ? 'Index jetzt aktualisieren' : 'Ordner wählen und Index aufbauen'}</button>
       ${index ? `<button id="mFolder" ${building ? 'disabled' : ''}>Anderen Ordner wählen</button>` : ''}
-      ${getTok() ? '<button id="mLogout">Abmelden</button>' : ''}
+      <button id="mSyn">Synonyme &amp; Fachbegriffe bearbeiten</button>
+      ${getTok() ? '<button id="mLogout">Abmelden (löscht die Daten auf diesem Gerät)</button>' : ''}
       <button id="mReset">Auf diesem Gerät zurücksetzen</button>
     </div>
     <p style="font-size:12.5px;color:var(--muted);margin-top:14px">Neue oder geänderte PDFs werden beim Öffnen der App automatisch erkannt (höchstens alle ${CONFIG.autoCheckMinutes} Minuten).</p>`;
@@ -1452,12 +1839,23 @@ function renderMenu(){
   $('#mUpdate').onclick = () => { show('#menuModal', false); if (index) buildIndex(index.folder); else openFolderPicker(); };
   if ($('#mFolder')) $('#mFolder').onclick = () => { show('#menuModal', false); openFolderPicker(); };
   if ($('#mLogout')) $('#mLogout').onclick = logout;
+  $('#mSyn').onclick = () => {
+    show('#menuModal', false);
+    $('#synText').value = userData.synonyms || '';
+    $('#synBuiltin').textContent = BUILTIN_SYN;
+    $('#synCount').textContent = BUILTIN_SYN.split('\n').length;
+    openSheet('synModal');
+  };
   $('#mReset').onclick = async () => {
-    if (!confirm('Anmeldung und lokal gespeicherten Index auf diesem Gerät löschen? (Der Index in OneDrive bleibt erhalten.)')) return;
-    LS.del('tok'); LS.del('pkce'); LS.del('lastCheck'); LS.del('clientId'); await Store.del('index'); location.href = redirectUri();
+    if (!confirm('Anmeldung, Index, Merkliste-Kopie und Verlauf auf diesem Gerät löschen? (Alles in OneDrive bleibt erhalten.)')) return;
+    await wipeLocal(); LS.del('clientId'); location.href = redirectUri();
   };
 }
 $('#menuBtn').onclick = () => { renderMenu(); openSheet('menuModal'); };
+$('#synSave').onclick = () => {
+  userData.synonyms = $('#synText').value.trim();
+  buildSynonyms(); saveUserData(); show('#synModal', false); runSearch();
+};
 
 /* ---------- Ordnerauswahl ---------- */
 let pickStack = [];
@@ -1516,6 +1914,8 @@ function renderActiveFilters(){
   if ($('#dir').value) chips.push(['dir', '📁 ' + $('#dir').value.split('/').pop()]);
   if (!$('#partial').checked) chips.push(['partial', 'Ohne Wortteile']);
   if ($('#phon').checked) chips.push(['phon', 'Klangähnlich']);
+  if (!$('#near').checked) chips.push(['near', 'Auch seitenübergreifend']);
+  if (!$('#syn').checked) chips.push(['syn', 'Ohne Synonyme']);
   $('#activeFilters').innerHTML = chips.map(([k, l]) => `<button class="fchip" data-reset="${k}" title="Filter entfernen">${esc(l)}<span aria-hidden="true">✕</span></button>`).join('');
   show('#activeFilters', chips.length > 0);
   $('#fcnt').textContent = chips.length; show('#fcnt', chips.length > 0);
@@ -1528,9 +1928,11 @@ $('#activeFilters').addEventListener('click', e => {
   else if (k === 'dir') $('#dir').value = '';
   else if (k === 'partial') $('#partial').checked = true;
   else if (k === 'phon') $('#phon').checked = false;
+  else if (k === 'near') $('#near').checked = true;
+  else if (k === 'syn') $('#syn').checked = true;
   renderActiveFilters(); runSearch();
 });
-['#mode', '#scope', '#dir', '#partial', '#phon'].forEach(s => $(s).addEventListener('change', () => { renderActiveFilters(); runSearch(); }));
+['#mode', '#scope', '#dir', '#partial', '#phon', '#near', '#syn'].forEach(s => $(s).addEventListener('change', () => { renderActiveFilters(); runSearch(); }));
 $('#sort').addEventListener('change', runSearch);
 $('#loginBtn').onclick = login;
 $('#saveClientId').onclick = () => {
@@ -1539,15 +1941,21 @@ $('#saveClientId').onclick = () => {
   LS.set('clientId', v); location.reload();
 };
 document.addEventListener('keydown', e => {
-  if (!$('#viewer').classList.contains('hidden')){
+  const modalOpen = [...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'));
+  if (modalOpen){ if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden')); return; }
+  const vOpen = !$('#viewer').classList.contains('hidden');
+  const inField = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  if (vOpen && !inField){
     if (e.key === 'Escape') closeViewer(false);
     else if (e.key === 'ArrowRight') goPage(V.page + 1);
     else if (e.key === 'ArrowLeft') goPage(V.page - 1);
+    else if (e.key === '/'){ e.preventDefault(); $('#q').focus(); }
     return;
   }
+  if (vOpen && !docked) return;
   if (e.key === '/' && document.activeElement !== $('#q')){ e.preventDefault(); $('#q').focus(); }
-  if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
 });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') addRecentQuery($('#q').value); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeAutoUpdate(); });
 
 function showLoginNeeded(){ show('#loginCard'); }
@@ -1555,6 +1963,8 @@ function showLoginNeeded(){ show('#loginCard'); }
 /* ---------- Start ---------- */
 (async function start(){
   renderFuzz();
+  buildSynonyms();
+  renderActiveFilters();
   if (!window.isSecureContext || !window.crypto || !crypto.subtle)
     banner('Diese Seite muss über <b>https://</b> aufgerufen werden, sonst ist keine Anmeldung möglich.', 'err');
   if (!window.pdfjsLib)
@@ -1573,6 +1983,7 @@ function showLoginNeeded(){ show('#loginCard'); }
     const drive = await graphJson('/me/drive?$select=owner');
     accountName = (drive.owner && drive.owner.user && drive.owner.user.displayName) || '';
     await syncFromCloud();
+    await loadUserData();
     if (!$('#q').value.trim()) runSearch();
     maybeAutoUpdate();
   } catch (e){
